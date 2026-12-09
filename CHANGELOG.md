@@ -1,5 +1,17 @@
 # @corbie-js/mail
 
+## 2.0.0
+
+### Major Changes
+
+- 35a2ab4: Rename the package to `@corbie-js/mail` and align the SDK with Corbie.
+
+  - Signed endpoint requests use the `X-Corbie-*` headers.
+  - Examples and defaults use `smtp.corbie.mx`, `https://api.corbie.sh`, and
+    `wss://nats.corbie.sh`.
+  - Routing-script references use the `corbie.*` namespace.
+  - The MIME boundary and NATS client name use Corbie branding.
+
 ## 1.0.0
 
 ### Major Changes
