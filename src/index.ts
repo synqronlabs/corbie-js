@@ -1,11 +1,11 @@
 /**
- * TypeScript SDK for the mxRaven mail-facing runtime surfaces.
+ * TypeScript SDK for the Corbie mail-facing runtime surfaces.
  *
- * The package submits email through the mxRaven SMTP submission service and
+ * The package submits email through the Corbie SMTP submission service and
  * provides runtime helpers for signed endpoint-call verification, client
  * notifications, inbound message parsing, and recipient feedback. It mirrors
  * the Go SDK at
- * {@link https://github.com/synqronlabs/mxraven-go/tree/main/mail}.
+ * {@link https://github.com/synqronlabs/corbie-go/tree/main/mail}.
  *
  * @packageDocumentation
  */

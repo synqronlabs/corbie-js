@@ -1,17 +1,17 @@
 // @ts-nocheck -- reference example, not covered by the SDK typecheck.
-import { NotificationClient, fetchRawEmail, stopConsuming } from "@mxraven/mail/notify";
+import { NotificationClient, fetchRawEmail, stopConsuming } from "@corbie-js/mail/notify";
 
 // Replace these with the listener API key and listener ID from the dashboard.
-const MXRAVEN_NATS_URL = "wss://notifications.mxraven.com";
-const MXRAVEN_USERNAME = "mxr_tx_ab12cd34ef56";
-const MXRAVEN_SECRET = "your-api-key-secret";
+const CORBIE_NATS_URL = "wss://nats.corbie.sh";
+const CORBIE_USERNAME = "crb_tx_ab12cd34ef56";
+const CORBIE_SECRET = "your-api-key-secret";
 const LISTENER_ID = "0b0b0b0b-1111-2222-3333-444444444444";
 
 // Notifications must be enabled for the listener before connecting.
 const client = await NotificationClient.connect({
-  url: MXRAVEN_NATS_URL,
-  username: MXRAVEN_USERNAME,
-  secret: MXRAVEN_SECRET,
+  url: CORBIE_NATS_URL,
+  username: CORBIE_USERNAME,
+  secret: CORBIE_SECRET,
   listener: LISTENER_ID,
 });
 

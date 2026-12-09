@@ -2,19 +2,19 @@
 
 ## Project
 
-`mxraven-js` is the TypeScript SDK for the **mail-facing** mxRaven runtime
+`corbie-js` is the TypeScript SDK for the **mail-facing** Corbie runtime
 surfaces:
 
-- **SMTP submission** — the default entry point (`@mxraven/mail`).
-- **Signed endpoint-call verification** — `@mxraven/mail/webhook`, for the
-  `mx.http` calls a listener's routing script makes.
-- **Client notifications** — `@mxraven/mail/notify`, the accepted-message,
+- **SMTP submission** — the default entry point (`@corbie-js/mail`).
+- **Signed endpoint-call verification** — `@corbie-js/mail/webhook`, for the
+  `corbie.http` calls a listener's routing script makes.
+- **Client notifications** — `@corbie-js/mail/notify`, the accepted-message,
   delivery-attempt, and sampled routing-script fault stream over NATS JetStream.
-- **Inbound message parsing** — `@mxraven/mail/mime`.
-- **Recipient feedback and RFC 8058 one-click unsubscribe** — `@mxraven/mail/feedback`.
+- **Inbound message parsing** — `@corbie-js/mail/mime`.
+- **Recipient feedback and RFC 8058 one-click unsubscribe** — `@corbie-js/mail/feedback`.
 
 It is the TypeScript counterpart of the Go SDK at
-`github.com/synqronlabs/mxraven-go/mail` and must expose equivalent capabilities
+`github.com/synqronlabs/corbie-go/mail` and must expose equivalent capabilities
 behind an idiomatic TypeScript API.
 
 Control-plane administration — suppression lists, deliverability reporting,
@@ -285,7 +285,7 @@ Example:
   output is explicitly contractual.
 - Add a regression test for every bug fix.
 - **Port the relevant cases from the Go SDK and `raven` test suites** whenever
-  you implement behavior that mirrors them (`tmp/mxraven-go`, `tmp/raven`).
+  you implement behavior that mirrors them (`tmp/corbie-go`, `tmp/raven`).
   Parity must be verified, not assumed. Adapt table-driven Go tests with
   `it.each`, and note any deliberate divergence in the test or TSDoc.
 

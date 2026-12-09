@@ -1,7 +1,7 @@
 /**
- * mxRaven request signature verification.
+ * Corbie request signature verification.
  *
- * Routing scripts call tenant endpoints with `mx.http`, and mxRaven signs each
+ * Routing scripts call tenant endpoints with `corbie.http`, and Corbie signs each
  * call with the endpoint's key using the same scheme it used for webhooks. A
  * receiver verifies the request with a {@link Verifier} and then parses its own
  * payload; the script decides the body, so this module does not impose a
@@ -15,10 +15,10 @@ import { readBoundedBody } from "../internal/body.js";
 import { InvalidSignatureError, PayloadTooLargeError, WebhookRequestError } from "./errors.js";
 
 /**
- * The mxRaven signature headers.
+ * The Corbie signature headers.
  *
  * HTTP header names are case-insensitive; these constants carry the canonical
- * spelling used by mxRaven.
+ * spelling used by Corbie.
  *
  * The listener and revision headers identify the script call but are not part
  * of the signed canonical request. Treat them as context, not as an
@@ -28,17 +28,17 @@ import { InvalidSignatureError, PayloadTooLargeError, WebhookRequestError } from
  */
 export const webhookHeaders = {
   /** The request ID, which is a fresh UUID for every call. */
-  webhookId: "X-MxRaven-Webhook-ID",
+  webhookId: "X-Corbie-Webhook-ID",
   /** The Unix signing time in seconds. */
-  timestamp: "X-MxRaven-Timestamp",
+  timestamp: "X-Corbie-Timestamp",
   /** The `sha256=<hex>` HMAC. */
-  signature: "X-MxRaven-Signature",
+  signature: "X-Corbie-Signature",
   /** The signing key ID. */
-  signatureKid: "X-MxRaven-Signature-Kid",
+  signatureKid: "X-Corbie-Signature-Kid",
   /** The listener whose routing script made the call. */
-  listener: "X-MxRaven-Listener",
+  listener: "X-Corbie-Listener",
   /** The script revision that made the call. */
-  revision: "X-MxRaven-Revision",
+  revision: "X-Corbie-Revision",
 } as const;
 
 /** Options for a {@link Verifier}. @public */
@@ -83,20 +83,20 @@ const DEFAULT_TOLERANCE = 5 * 60 * 1000;
 const DEFAULT_MAX_BODY_BYTES = 1 << 20;
 
 /**
- * Verifies the signature of an mxRaven request.
+ * Verifies the signature of an Corbie request.
  *
- * This verifies signed `mx.http` calls only. An endpoint configured with a
+ * This verifies signed `corbie.http` calls only. An endpoint configured with a
  * stored credential is called with that credential header instead and carries
- * no `X-MxRaven-*` headers; authenticate it yourself.
+ * no `X-Corbie-*` headers; authenticate it yourself.
  *
  * A verifier is safe for concurrent use once constructed. Configure it with a
  * signing secret or with per-key secrets for rotation.
  *
  * @example
  * ```ts
- * const secret = process.env.MXRAVEN_ENDPOINT_SECRET;
+ * const secret = process.env.CORBIE_ENDPOINT_SECRET;
  * if (secret === undefined || secret === "") {
- *   throw new Error("MXRAVEN_ENDPOINT_SECRET is required");
+ *   throw new Error("CORBIE_ENDPOINT_SECRET is required");
  * }
  *
  * const verifier = new Verifier({ secret });

@@ -1,20 +1,20 @@
 // @ts-nocheck -- reference example, not covered by the SDK typecheck.
 import { readFile } from "node:fs/promises";
 
-import { Client, Message } from "@mxraven/mail";
+import { Client, Message } from "@corbie-js/mail";
 
-// Replace these with your submission credentials from the mxRaven dashboard.
-const MXRAVEN_SMTP_HOST = "smtp.mxraven.email";
-const MXRAVEN_USERNAME = "mxr_tx_ab12cd34ef56";
-const MXRAVEN_SECRET = "your-submission-secret";
+// Replace these with your submission credentials from the Corbie dashboard.
+const CORBIE_SMTP_HOST = "smtp.corbie.mx";
+const CORBIE_USERNAME = "crb_tx_ab12cd34ef56";
+const CORBIE_SECRET = "your-submission-secret";
 
 const INVOICE_PATH = "invoice.pdf";
 const LOGO_PATH = "logo.png";
 
 const client = new Client({
-  host: MXRAVEN_SMTP_HOST,
-  username: MXRAVEN_USERNAME,
-  secret: MXRAVEN_SECRET,
+  host: CORBIE_SMTP_HOST,
+  username: CORBIE_USERNAME,
+  secret: CORBIE_SECRET,
 });
 
 const invoice = await readFile(INVOICE_PATH);

@@ -80,7 +80,7 @@ export interface AttemptEvent {
   /** The source listener. */
   readonly listenerId: string;
   /**
-   * The mxRaven message reference of the message this attempt belongs to. It
+   * The Corbie message reference of the message this attempt belongs to. It
    * joins attempts and acceptance events for the same message, including every
    * recipient a single send fanned out to.
    */
@@ -91,7 +91,7 @@ export interface AttemptEvent {
   readonly status: StatusOutcome;
   /** The delivery attempt number, starting at 1. */
   readonly attempt: number;
-  /** The Unix time, in seconds, when mxRaven accepted the message. */
+  /** The Unix time, in seconds, when Corbie accepted the message. */
   readonly acceptedAtUtc?: number;
   /** The Unix time, in seconds, when the attempt was built. */
   readonly occurredAtUtc: number;
@@ -151,7 +151,7 @@ export interface FaultEvent {
   readonly tenantId: string;
   /** The MTA listener whose script faulted. */
   readonly listenerId: string;
-  /** The mxRaven message reference of the deferred transaction. */
+  /** The Corbie message reference of the deferred transaction. */
   readonly messageRef: string;
   /** The Unix time, in seconds, when the fault was reported. */
   readonly occurredAtUtc: number;
@@ -167,9 +167,9 @@ export interface FaultEvent {
   readonly smtpResponse: string;
   /** The stable fault reason, message, and script line. */
   readonly fault: RoutingFault;
-  /** The script's `mx.log` lines, in order. */
+  /** The script's `corbie.log` lines, in order. */
   readonly log: readonly string[];
-  /** Every `mx.http` call the invocation made. At most two. */
+  /** Every `corbie.http` call the invocation made. At most two. */
   readonly httpCalls?: readonly RoutingHttpCall[];
   /**
    * Same-revision faults the producer did not report since its previous fault

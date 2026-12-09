@@ -1,5 +1,5 @@
 /**
- * The mxRaven feedback and one-click unsubscribe client.
+ * The Corbie feedback and one-click unsubscribe client.
  */
 
 import { Buffer } from "node:buffer";
@@ -36,7 +36,7 @@ export interface LearningResult {
 
 /** Options for a {@link Client}. */
 export interface ClientOptions {
-  /** The feedback service base URL, for example `https://api.mxraven.com`. */
+  /** The feedback service base URL, for example `https://api.corbie.sh`. */
   readonly baseUrl: string;
   /** The submission API key username. Required for learning. */
   readonly username?: string;
@@ -64,21 +64,21 @@ const MAX_ERROR_BODY = 4096;
 const MAX_RESULT_BODY = 64 * 1024;
 
 /**
- * Calls the mxRaven feedback service.
+ * Calls the Corbie feedback service.
  *
  * Learning requests authenticate with the same submission API key used for SMTP
  * submission, over HTTP Basic auth. A client is safe for concurrent use.
  *
  * @example
  * ```ts
- * const secret = process.env.MXRAVEN_SECRET;
+ * const secret = process.env.CORBIE_SECRET;
  * if (secret === undefined || secret === "") {
- *   throw new Error("MXRAVEN_SECRET is required");
+ *   throw new Error("CORBIE_SECRET is required");
  * }
  *
  * const client = new Client({
- *   baseUrl: "https://api.mxraven.com",
- *   username: "mxr_tx_ab12cd34ef56",
+ *   baseUrl: "https://api.corbie.sh",
+ *   username: "crb_tx_ab12cd34ef56",
  *   secret,
  * });
  * const result = await client.learnSpam(rawMessageBytes);
@@ -122,7 +122,7 @@ export class Client {
   /**
    * Submits one training example.
    *
-   * `rawMime` must be the exact raw RFC 822 bytes that mxRaven processed; the
+   * `rawMime` must be the exact raw RFC 822 bytes that Corbie processed; the
    * service matches them against stored evidence by SHA-256. A message with no
    * matching evidence fails with a {@link FeedbackError} whose `statusCode` is
    * 404.

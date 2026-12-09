@@ -1,14 +1,14 @@
 /**
- * Endpoint request verification for routing-script `mx.http` calls.
+ * Endpoint request verification for routing-script `corbie.http` calls.
  *
- * Routing scripts call tenant-registered endpoints with `mx.http`, and mxRaven
+ * Routing scripts call tenant-registered endpoints with `corbie.http`, and Corbie
  * signs each call with the endpoint's key. The signature scheme is the one
- * mxRaven used for webhook deliveries, so this entry point is still published
- * as `@mxraven/mail/webhook`. The script decides the request body, so
+ * Corbie used for webhook deliveries, so this entry point is still published
+ * as `@corbie-js/mail/webhook`. The script decides the request body, so
  * verification stops at the signature: parse the body your endpoint defines.
  *
  * ```ts
- * import { Verifier } from "@mxraven/mail/webhook";
+ * import { Verifier } from "@corbie-js/mail/webhook";
  *
  * const verifier = new Verifier({ secret });
  *
@@ -28,7 +28,7 @@
  * malformed, `401` bad signature, and `413` body too large.
  *
  * An endpoint configured with a stored credential is called with that credential
- * header instead of mxRaven's signature. Those calls carry no `X-MxRaven-*`
+ * header instead of Corbie's signature. Those calls carry no `X-Corbie-*`
  * headers, so {@link Verifier} does not apply; authenticate the credential the
  * endpoint expects.
  *

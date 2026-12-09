@@ -151,7 +151,7 @@ export function mailboxToString(address: MailboxAddress): string {
  *
  * @example
  * ```ts
- * import { AddressError, addressErrorKind, parseAddress } from "@mxraven/mail";
+ * import { AddressError, addressErrorKind, parseAddress } from "@corbie-js/mail";
  *
  * const mailbox = parseAddress("Acme <Noreply@例え.jp>");
  * mailbox.localPart; // "Noreply"
@@ -202,7 +202,7 @@ export function parseAddress(input: string): MailboxAddress {
  *
  * @example
  * ```ts
- * import { parseAddressList } from "@mxraven/mail";
+ * import { parseAddressList } from "@corbie-js/mail";
  *
  * const mailboxes = parseAddressList(
  *   'Friends: "Doe, John" <j@example.com>, a@例え.jp;',

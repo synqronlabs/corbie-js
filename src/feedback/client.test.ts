@@ -62,7 +62,7 @@ describe("Client options", () => {
 
 describe("learn", () => {
   const rawMime = "From: a@example.com\r\nSubject: sample\r\n\r\nbody\r\n";
-  const username = "mxr_tx_ab12cd34ef56";
+  const username = "crb_tx_ab12cd34ef56";
   const secret = "supersecret";
 
   it("submits a spam example with basic auth", async () => {

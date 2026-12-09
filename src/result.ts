@@ -5,7 +5,7 @@
  */
 export interface Result {
   /**
-   * The mxRaven message reference from the server's final `message_ref=<uuid>` reply. It is empty
+   * The Corbie message reference from the server's final `message_ref=<uuid>` reply. It is empty
    * when the server did not report one.
    */
   readonly messageRef: string;
@@ -40,7 +40,7 @@ export interface RecipientResult {
 }
 
 /**
- * Extracts the mxRaven message reference from a final `DATA` reply.
+ * Extracts the Corbie message reference from a final `DATA` reply.
  *
  * The submission service appends a message reference to its reply, for example
  * `250 2.0.0 accepted; message_ref=<uuid>`.
