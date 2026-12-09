@@ -1,5 +1,14 @@
 # @corbie-js/mail
 
+## 2.1.0
+
+### Minor Changes
+
+- 1c94af1: Add a browser-safe `@corbie-js/mail/address` entry for RFC 5322 mailbox
+  parsing. The address path now uses `TextEncoder` for octet limits and the
+  platform Base64 globals for encoded words, so it no longer imports
+  `node:buffer`.
+
 ## 2.0.0
 
 ### Major Changes
