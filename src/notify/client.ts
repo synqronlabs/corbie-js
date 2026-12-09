@@ -1,5 +1,5 @@
 /**
- * The mxRaven client notification consumer.
+ * The Corbie client notification consumer.
  */
 
 import type { ConsumerMessages } from "@nats-io/jetstream";
@@ -23,11 +23,11 @@ const RETRY_BASE = 1_000;
 const RETRY_MAX = 30_000;
 
 /**
- * Consumes one listener's mxRaven client notification events over NATS
+ * Consumes one listener's Corbie client notification events over NATS
  * JetStream.
  *
  * Notifications are off by default. Enable them for the listener with the
- * mxRaven administrative API first; that creates the durable consumer this
+ * Corbie administrative API first; that creates the durable consumer this
  * client reads from.
  *
  * The connection authenticates with the listener's ordinary API key and only
@@ -41,9 +41,9 @@ const RETRY_MAX = 30_000;
  * @example
  * ```ts
  * const client = await NotificationClient.connect({
- *   url: "wss://notifications.mxraven.com",
- *   username: "mxr_tx_ab12cd34ef56",
- *   secret: process.env.MXRAVEN_SECRET!,
+ *   url: "wss://nats.corbie.sh",
+ *   username: "crb_tx_ab12cd34ef56",
+ *   secret: process.env.CORBIE_SECRET!,
  *   listener: listenerId,
  * });
  *
@@ -85,9 +85,9 @@ export class NotificationClient {
    * @example
    * ```ts
    * const client = await NotificationClient.connect({
-   *   url: "wss://notifications.mxraven.com",
-   *   username: "mxr_tx_ab12cd34ef56",
-   *   secret: process.env.MXRAVEN_SECRET!,
+   *   url: "wss://nats.corbie.sh",
+   *   username: "crb_tx_ab12cd34ef56",
+   *   secret: process.env.CORBIE_SECRET!,
    *   listener: "0b0b0b0b-1111-2222-3333-444444444444",
    * });
    * ```

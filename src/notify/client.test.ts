@@ -98,7 +98,7 @@ async function startServer(options?: Parameters<typeof FakeNatsServer.start>[0])
 async function connect(server: FakeNatsServer, overrides: Partial<NotificationClientOptions> = {}) {
   const client = await NotificationClient.connect({
     url: server.url,
-    username: "mxr_tx_ab12cd34ef56",
+    username: "crb_tx_ab12cd34ef56",
     secret: "api-key-secret",
     listener,
     connectTimeout: 2_000,
@@ -114,9 +114,9 @@ describe("NotificationClient.connect", () => {
     const client = await connect(server);
 
     expect(server.connectOptions).toMatchObject({
-      user: "mxr_tx_ab12cd34ef56",
+      user: "crb_tx_ab12cd34ef56",
       pass: "api-key-secret",
-      name: "mxraven-notify",
+      name: "corbie-notify",
     });
     await client.close();
   });
@@ -140,7 +140,7 @@ describe("NotificationClient.connect", () => {
     await expect(
       NotificationClient.connect({
         url: baseUrl,
-        username: "mxr_tx_ab12cd34ef56",
+        username: "crb_tx_ab12cd34ef56",
         secret: "secret",
         listener,
         ...overrides,

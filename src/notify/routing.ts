@@ -5,7 +5,7 @@
 /**
  * The terminal action a routing script resolved for a listener context.
  *
- * Values are the mxRaven worker enum names. Every accepted event carries one,
+ * Values are the Corbie worker enum names. Every accepted event carries one,
  * including when the listener-type default applied.
  *
  * @public
@@ -162,7 +162,7 @@ export interface RoutingFault {
 }
 
 /**
- * The audit record of one `mx.http` call.
+ * The audit record of one `corbie.http` call.
  *
  * Response bodies are never recorded. `status` is `0` when the request did not
  * produce an HTTP response.
@@ -199,7 +199,7 @@ export interface RoutingHttpCall {
  * @public
  */
 export interface RoutingDecision {
-  /** The resolved terminal action. Values are the mxRaven worker enum names. */
+  /** The resolved terminal action. Values are the Corbie worker enum names. */
   readonly terminalAction: TerminalAction;
   /**
    * Whether the listener-type default applied.
@@ -228,7 +228,7 @@ export interface RoutingDecision {
   /** Non-terminal effects skipped by an execution-time check. */
   readonly skipped?: readonly RoutingSkip[];
   /**
-   * The script's `mx.log` lines, in order.
+   * The script's `corbie.log` lines, in order.
    *
    * At most 8 lines of 256 bytes each, with CR and LF escaped by the platform.
    * A fault adds a synthesized line, so this is populated even when the script
@@ -242,7 +242,7 @@ export interface RoutingDecision {
    */
   readonly fault?: RoutingFault;
   /**
-   * Every `mx.http` call the invocation made. At most two.
+   * Every `corbie.http` call the invocation made. At most two.
    *
    * A repeated identical call within one MTA transaction carries
    * {@link RoutingHttpCall.cached}.

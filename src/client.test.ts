@@ -36,7 +36,7 @@ function clientFor(server: MockSmtpServer, overrides: Partial<ClientOptions> = {
   const client = new Client({
     host: server.host,
     port: server.port,
-    username: "mxr_tx_test",
+    username: "crb_tx_test",
     secret: "secret",
     tls: { rejectUnauthorized: false },
     connectTimeout: 2_000,

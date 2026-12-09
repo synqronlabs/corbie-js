@@ -16,7 +16,7 @@ const testKid = "whk_test";
 
 const body = `{"from":"sender@example.net","verdict":"allow"}`;
 
-/** Reproduces the mxRaven signing algorithm independently of the package. */
+/** Reproduces the Corbie signing algorithm independently of the package. */
 function sign(
   secret: string,
   method: string,
@@ -49,7 +49,7 @@ interface RequestParts {
 }
 
 function buildRequest(parts: RequestParts): Request {
-  const url = parts.url ?? "https://hooks.example.com/mxraven?tenant=acme";
+  const url = parts.url ?? "https://hooks.example.com/corbie?tenant=acme";
   const method = parts.method ?? "POST";
   const webhookId = parts.webhookId ?? "task-123";
   const headers: Record<string, string> = {
@@ -122,8 +122,8 @@ describe("Verifier", () => {
   });
 
   it("exposes the listener and revision header names", () => {
-    expect(webhookHeaders.listener).toBe("X-MxRaven-Listener");
-    expect(webhookHeaders.revision).toBe("X-MxRaven-Revision");
+    expect(webhookHeaders.listener).toBe("X-Corbie-Listener");
+    expect(webhookHeaders.revision).toBe("X-Corbie-Revision");
   });
 
   it("does not bind the unsigned listener and revision headers", async () => {

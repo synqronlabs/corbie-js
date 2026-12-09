@@ -1,20 +1,20 @@
 // @ts-nocheck -- reference example, not covered by the SDK typecheck.
 import { readFile } from "node:fs/promises";
 
-import { Client } from "@mxraven/mail/feedback";
+import { Client } from "@corbie-js/mail/feedback";
 
-// Replace these with your submission credentials from the mxRaven dashboard.
-const MXRAVEN_FEEDBACK_URL = "https://api.mxraven.com";
-const MXRAVEN_USERNAME = "mxr_tx_ab12cd34ef56";
-const MXRAVEN_SECRET = "your-submission-secret";
+// Replace these with your submission credentials from the Corbie dashboard.
+const CORBIE_FEEDBACK_URL = "https://api.corbie.sh";
+const CORBIE_USERNAME = "crb_tx_ab12cd34ef56";
+const CORBIE_SECRET = "your-submission-secret";
 
-// The exact raw bytes mxRaven processed; a mismatch returns a 404.
+// The exact raw bytes Corbie processed; a mismatch returns a 404.
 const MESSAGE_PATH = "message.eml";
 
 const feedback = new Client({
-  baseUrl: MXRAVEN_FEEDBACK_URL,
-  username: MXRAVEN_USERNAME,
-  secret: MXRAVEN_SECRET,
+  baseUrl: CORBIE_FEEDBACK_URL,
+  username: CORBIE_USERNAME,
+  secret: CORBIE_SECRET,
 });
 
 const rawMessage = await readFile(MESSAGE_PATH);

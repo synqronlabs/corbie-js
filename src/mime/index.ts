@@ -1,5 +1,5 @@
 /**
- * Inbound email parsing for mxRaven accepted messages.
+ * Inbound email parsing for Corbie accepted messages.
  *
  * An accepted notification describes inbound mail as JSON, and the full
  * message remains available as raw RFC 5322 bytes behind the notification's
@@ -8,8 +8,8 @@
  * downloads, verifies, and parses them in one step:
  *
  * ```ts
- * import { NotificationClient } from "@mxraven/mail/notify";
- * import { fetchAndParseRawEmail } from "@mxraven/mail/mime";
+ * import { NotificationClient } from "@corbie-js/mail/notify";
+ * import { fetchAndParseRawEmail } from "@corbie-js/mail/mime";
  *
  * await client.consume(async (event) => {
  *   if (event.kind !== "accepted") {

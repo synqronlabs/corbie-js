@@ -1,19 +1,19 @@
 /**
  * Client notification events over NATS JetStream.
  *
- * The notification stream is mxRaven's only push channel for mail events. When
- * notifications are enabled for a listener, mxRaven publishes every accepted
+ * The notification stream is Corbie's only push channel for mail events. When
+ * notifications are enabled for a listener, Corbie publishes every accepted
  * message, every delivery attempt, and sampled routing-script faults to that
  * listener's durable JetStream consumer. This entry point consumes those events
  * with the listener's ordinary API key:
  *
  * ```ts
- * import { NotificationClient } from "@mxraven/mail/notify";
+ * import { NotificationClient } from "@corbie-js/mail/notify";
  *
  * const client = await NotificationClient.connect({
- *   url: "wss://notifications.mxraven.com",
- *   username: "mxr_tx_ab12cd34ef56",
- *   secret: process.env.MXRAVEN_SECRET!,
+ *   url: "wss://nats.corbie.sh",
+ *   username: "crb_tx_ab12cd34ef56",
+ *   secret: process.env.CORBIE_SECRET!,
  *   listener: listenerId,
  * });
  *

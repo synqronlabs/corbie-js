@@ -25,7 +25,7 @@ type WsClientOptions = WsSocket.ClientOptions;
 const STREAM_NAME = "CLIENT_NOTIFY";
 
 /** The client name the notification tier sees. */
-const CLIENT_NAME = "mxraven-notify";
+const CLIENT_NAME = "corbie-notify";
 
 /** The validated options a connection needs. */
 export interface NotifyConnectionOptions {

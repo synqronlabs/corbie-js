@@ -1,16 +1,16 @@
-# @mxraven/mail
+# @corbie-js/mail
 
 ## 1.0.0
 
 ### Major Changes
 
 - 44405f1: Track the routing-script and notification-stream model. Webhook deliveries were
-  removed from mxRaven, and every listener's routing is now a Lua script whose
+  removed from Corbie, and every listener's routing is now a Lua script whose
   decision is reported on the notification stream.
 
   **Breaking changes:**
 
-  - `@mxraven/mail/notify` now decodes accepted events into a camelCase
+  - `@corbie-js/mail/notify` now decodes accepted events into a camelCase
     `AcceptedMessage` with `routingDecision`, `intents`, `skipped`, `log`,
     `fault`, and `httpCalls`, replacing the verbatim webhook payload model.
     `rawEmail` (formerly `raw_email`) moved here together with `fetchRawEmail`.
@@ -20,12 +20,12 @@
   - Attempt events no longer carry the `webhook` channel or its fields, the
     `invalid` status outcome is gone, and the legacy `eventType` marker is no
     longer exposed (use `channel`). `statusCode` now describes `s3` attempts only.
-  - `@mxraven/mail/webhook` now verifies signed `mx.http` endpoint calls only:
+  - `@corbie-js/mail/webhook` now verifies signed `corbie.http` endpoint calls only:
     `WebhookHandler`, `decode`, the webhook payload types, and typed dispatch were
     removed. `Verifier.verify` also accepts framework request primitives, and the
     listener and revision header names are exported.
-  - `fetchRawEmail` moved from `@mxraven/mail/webhook` to `@mxraven/mail/notify`.
-    `fetchAndParseRawEmail` in `@mxraven/mail/mime` takes the camelCase `rawEmail`
+  - `fetchRawEmail` moved from `@corbie-js/mail/webhook` to `@corbie-js/mail/notify`.
+    `fetchAndParseRawEmail` in `@corbie-js/mail/mime` takes the camelCase `rawEmail`
     object.
 
   **Additions:**
@@ -34,15 +34,15 @@
     `FaultEvent`) and `notificationKind.fault`. An MTA script fault now defers the
     transaction with `451 4.3.0` and arrives as a fault event instead of an
     accepted event.
-  - Added `RoutingHttpCall.cached`, set when an identical `mx.http` call in the
+  - Added `RoutingHttpCall.cached`, set when an identical `corbie.http` call in the
     same MTA transaction was answered from the first call's response.
   - Payload decoding is stricter: required identity, routing-decision, and fault
     fields must be present, identity strings must be non-empty, and `attempt` must
     be positive.
   - `fetchRawEmail` now requires a `200 OK` response rather than accepting any
     successful status.
-  - `@mxraven/mail/webhook` documents that endpoints configured with a stored
-    credential receive unsigned calls with no `X-MxRaven-*` headers, so `Verifier`
+  - `@corbie-js/mail/webhook` documents that endpoints configured with a stored
+    credential receive unsigned calls with no `X-Corbie-*` headers, so `Verifier`
     does not apply to them.
 
 ## 0.6.0
@@ -101,7 +101,7 @@
     `(Comment)` CFWS, so `user@example.com (Comment)` has no display name, and
     `Name <user@example.com> (Comment)` keeps `Name`.
 
-  `parseEmail` from `@mxraven/mail/mime` now reports the same normalized,
+  `parseEmail` from `@corbie-js/mail/mime` now reports the same normalized,
   RFC 2047-decoded addresses, and decodes each display name exactly once. A
   display name is only taken from the RFC 5322 phrase, so a legacy trailing
   comment such as `bob@example.com (Bob)` no longer appears as a name. Raw
@@ -118,7 +118,7 @@
 
 ### Minor Changes
 
-- 7855ec9: Expose the mxRaven message reference on notification and status payloads.
+- 7855ec9: Expose the Corbie message reference on notification and status payloads.
   `InboundEmail`, `DeliveryStatus`, `StorageStatus`, and the notify `AttemptEvent`
   now carry `message_ref` (`messageRef` on `AttemptEvent`), the value a submission
   reply reports as `message_ref=`. It is the only field in those payloads that a
@@ -131,10 +131,10 @@
 ### Patch Changes
 
 - Use the published production hosts in examples and TSDoc: SMTP submission at
-  `smtp.mxraven.email` on port 587 (STARTTLS; implicit TLS on 465 is not
-  published), recipient feedback at the `https://api.mxraven.com` base URL (the
+  `smtp.corbie.mx` on port 587 (STARTTLS; implicit TLS on 465 is not
+  published), recipient feedback at the `https://api.corbie.sh` base URL (the
   client appends `/v1/feedback/...`), and the client notification stream at
-  `wss://notifications.mxraven.com`.
+  `wss://nats.corbie.sh`.
 
 ## 0.4.0
 
@@ -152,8 +152,8 @@
 
 ### Minor Changes
 
-- 033b1b3: Add `@mxraven/mail/notify`, a client notification consumer for the NATS
-  JetStream stream mxRaven publishes to when notifications are enabled for a
+- 033b1b3: Add `@corbie-js/mail/notify`, a client notification consumer for the NATS
+  JetStream stream Corbie publishes to when notifications are enabled for a
   listener. `NotificationClient.connect` authenticates with the listener's
   ordinary API key and resolves its durable consumer. `consume` decodes accepted
   and attempt events, acknowledges successful handlers, redelivers failed ones
@@ -214,7 +214,7 @@
 
 ### Patch Changes
 
-- 928adc6: Add `@mxraven/mail/mime` for inbound message parsing: `parseEmail` decodes raw
+- 928adc6: Add `@corbie-js/mail/mime` for inbound message parsing: `parseEmail` decodes raw
   RFC 5322 bytes into headers, addresses, text and HTML bodies, and attachments,
   and `fetchAndParseRawEmail` downloads a webhook `raw_email` reference and parses
   it in one call. `multipart/mixed`, `multipart/alternative`, and
@@ -225,15 +225,15 @@
 - 928adc6: Add the exported `MediaType` type and use it for `Attachment.contentType`.
   Common media types now autocomplete in editors while any other `type/subtype`
   string is still accepted, because the MIME registry is open.
-- 928adc6: Add `WebhookHandler` to `@mxraven/mail/webhook`. It verifies, decodes, and
-  dispatches mxRaven webhook events to typed listeners with
+- 928adc6: Add `WebhookHandler` to `@corbie-js/mail/webhook`. It verifies, decodes, and
+  dispatches Corbie webhook events to typed listeners with
   `on(eventType.inboundEmail, ...)`. `handle` accepts either a Fetch API
   `Request` or framework request primitives (`method`, `url`, `headers`, `body`),
   so Express/Fastify/other adapters can call it without rebuilding a request.
   Protocol failures are reported as typed statuses
   (`400`/`401`/`413`/`500`) instead of thrown errors, listeners run in
   registration order, and the delivery is only acknowledged after every listener
-  resolves so failures trigger an mxRaven retry. New error classes
+  resolves so failures trigger an Corbie retry. New error classes
   `WebhookError`, `WebhookRequestError`, and `PayloadTooLargeError` are exported
   alongside the existing `InvalidSignatureError`.
 
@@ -245,7 +245,7 @@
   folding whitespace (`CFWS`), quoted strings, quoted local parts, domain
   literals, and obsolete phrase dots. A trailing comment after a bare `addr-spec`
   is used as the display name, and bare line feeds are rejected.
-- 1eff167: Add the `@mxraven/mail/feedback` entry point: a `Client` for tenant spam/ham
+- 1eff167: Add the `@corbie-js/mail/feedback` entry point: a `Client` for tenant spam/ham
   training over HTTP Basic auth (`learn`, `learnSpam`, `learnHam`), RFC 8058
   one-click unsubscribes, the `LearningResult` and `Disposition` types, and
   `FeedbackError` with a `retryable` property.
@@ -255,7 +255,7 @@
 - 1eff167: Add the public SMTP submission `Client` with `send` and `sendRaw`, the
   `ClientOptions` and `SendOptions` types, and `SMTPTransactionError` for
   submissions where every recipient was rejected.
-- 1eff167: Add the `@mxraven/mail/webhook` entry point: the `Verifier` for HMAC-SHA256
+- 1eff167: Add the `@corbie-js/mail/webhook` entry point: the `Verifier` for HMAC-SHA256
   signature verification with key rotation and timestamp tolerance, `decode` for
   `DELIVER_WEBHOOK` and `NOTIFY_WEBHOOK` payloads, the webhook payload types, and
   `fetchRawEmail` for downloading the referenced raw message.

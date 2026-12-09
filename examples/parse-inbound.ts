@@ -1,7 +1,7 @@
 // @ts-nocheck -- reference example, not covered by the SDK typecheck.
 import { readFile } from "node:fs/promises";
 
-import { parseEmail } from "@mxraven/mail/mime";
+import { parseEmail } from "@corbie-js/mail/mime";
 
 const MESSAGE_PATH = "message.eml";
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { defaultAddressPort, parseAddress, parseAddressList } from "./index.js";
 import type { MailboxAddress } from "./index.js";
 
-describe("@mxraven/mail", () => {
+describe("@corbie-js/mail", () => {
   it("exposes the default submission port", () => {
     expect(defaultAddressPort).toBe(587);
   });

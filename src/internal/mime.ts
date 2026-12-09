@@ -233,5 +233,5 @@ function encodeRfc2231(value: string): string {
 
 /** Generates a random MIME boundary. */
 function generateBoundary(): string {
-  return `----=_mxraven_${randomBytes(16).toString("hex")}`;
+  return `----=_corbie_${randomBytes(16).toString("hex")}`;
 }

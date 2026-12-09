@@ -24,7 +24,7 @@ import {
 } from "./message.js";
 import { parseMessageRef, type Result } from "./result.js";
 
-/** The default mxRaven SMTP submission port. */
+/** The default Corbie SMTP submission port. */
 export const defaultAddressPort = 587;
 
 /** Options for a {@link Client}. */
@@ -33,7 +33,7 @@ export interface ClientOptions {
   readonly host: string;
   /** The submission server port. Defaults to {@link defaultAddressPort}. */
   readonly port?: number;
-  /** The submission API key username, for example `mxr_tx_ab12cd34ef56`. */
+  /** The submission API key username, for example `crb_tx_ab12cd34ef56`. */
   readonly username: string;
   /** The submission API key secret. */
   readonly secret: string;
@@ -82,7 +82,7 @@ export interface SendOptions {
 const DEFAULT_POOL_SIZE = 5;
 
 /**
- * Submits mail to the mxRaven SMTP submission service.
+ * Submits mail to the Corbie SMTP submission service.
  *
  * A client maintains a bounded pool of authenticated connections and is safe
  * for concurrent use. The submission service requires STARTTLS and SMTP AUTH,
@@ -90,14 +90,14 @@ const DEFAULT_POOL_SIZE = 5;
  *
  * @example
  * ```ts
- * const secret = process.env.MXRAVEN_SECRET;
+ * const secret = process.env.CORBIE_SECRET;
  * if (secret === undefined || secret === "") {
- *   throw new Error("MXRAVEN_SECRET is required");
+ *   throw new Error("CORBIE_SECRET is required");
  * }
  *
  * const client = new Client({
- *   host: "smtp.mxraven.email",
- *   username: "mxr_tx_ab12cd34ef56",
+ *   host: "smtp.corbie.mx",
+ *   username: "crb_tx_ab12cd34ef56",
  *   secret,
  * });
  * const result = await client.send(

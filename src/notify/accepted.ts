@@ -60,7 +60,7 @@ export interface HeaderField {
  * Time-limited access to the raw RFC 822 message.
  *
  * Use {@link fetchRawEmail} or `fetchAndParseRawEmail` from
- * `@mxraven/mail/mime` to download the content. Raw-message access is granted
+ * `@corbie-js/mail/mime` to download the content. Raw-message access is granted
  * to MTA listeners only, so every field is empty on a submission listener's
  * accepted event.
  *
@@ -103,7 +103,7 @@ export interface AcceptedMessage {
   /** The listener that accepted the message. */
   readonly listenerId: string;
   /**
-   * The mxRaven message reference.
+   * The Corbie message reference.
    *
    * For an outbound listener it is the value the submission reply reported as
    * `message_ref`, so an event can be joined to the send that produced it.
@@ -111,7 +111,7 @@ export interface AcceptedMessage {
   readonly messageRef?: string;
   /** The delivery attempt number, starting at 1. */
   readonly attempt: number;
-  /** The Unix time, in seconds, when mxRaven accepted the message. */
+  /** The Unix time, in seconds, when Corbie accepted the message. */
   readonly acceptedAtUtc: number;
   /** The Unix time, in seconds, when the event was built. */
   readonly occurredAtUtc: number;

@@ -1,12 +1,12 @@
-# mxRaven Mail SDK (TypeScript)
+# Corbie Mail SDK (TypeScript)
 
-[![npm](https://img.shields.io/npm/v/@mxraven/mail?label=NPM&color=007ec6&style=for-the-badge)](https://www.npmjs.com/package/@mxraven/mail)
-[![CI](https://img.shields.io/github/actions/workflow/status/synqronlabs/mxraven-js/ci.yml?branch=main&label=CI&style=for-the-badge)](https://github.com/synqronlabs/mxraven-js/actions/workflows/ci.yml)
-[![docs](https://img.shields.io/badge/DOCS-js.mxraven.com-007ec6?style=for-the-badge)](https://js.mxraven.com)
+[![npm](https://img.shields.io/npm/v/@corbie-js/mail?label=NPM&color=007ec6&style=for-the-badge)](https://www.npmjs.com/package/@corbie-js/mail)
+[![CI](https://img.shields.io/github/actions/workflow/status/synqronlabs/corbie-js/ci.yml?branch=main&label=CI&style=for-the-badge)](https://github.com/synqronlabs/corbie-js/actions/workflows/ci.yml)
+[![docs](https://img.shields.io/badge/DOCS-synqronlabs.github.io/corbie-js-007ec6?style=for-the-badge)](https://synqronlabs.github.io/corbie-js)
 [![license](https://img.shields.io/badge/LICENSE-APACHE%202.0-007ec6?style=for-the-badge)](./LICENSE)
-[![Node.js](https://img.shields.io/node/v/@mxraven/mail?label=NODE&color=fe7d37&style=for-the-badge)](https://nodejs.org)
+[![Node.js](https://img.shields.io/node/v/@corbie-js/mail?label=NODE&color=fe7d37&style=for-the-badge)](https://nodejs.org)
 
-A TypeScript SDK for the mxRaven mail-facing runtime surfaces: SMTP submission,
+A TypeScript SDK for the Corbie mail-facing runtime surfaces: SMTP submission,
 signed endpoint-call verification, inbound message parsing, client
 notifications, and recipient feedback.
 
@@ -15,22 +15,22 @@ notifications, and recipient feedback.
 ## Install
 
 ```sh
-pnpm add @mxraven/mail
+pnpm add @corbie-js/mail
 ```
 
 ## Quick start
 
 ```ts
-import { Client, Message } from "@mxraven/mail";
+import { Client, Message } from "@corbie-js/mail";
 
-const secret = process.env.MXRAVEN_SECRET;
+const secret = process.env.CORBIE_SECRET;
 if (secret === undefined || secret === "") {
-  throw new Error("MXRAVEN_SECRET is required");
+  throw new Error("CORBIE_SECRET is required");
 }
 
 const client = new Client({
-  host: "smtp.mxraven.email",
-  username: "mxr_tx_ab12cd34ef56",
+  host: "smtp.corbie.mx",
+  username: "crb_tx_ab12cd34ef56",
   secret,
 });
 
@@ -118,7 +118,7 @@ Rejected commands throw `SMTPError`; when every recipient is rejected,
 `DeliveryByUnsupportedError` before the transaction starts.
 
 ```ts
-import { AddressError, SMTPError, addressErrorKind } from "@mxraven/mail";
+import { AddressError, SMTPError, addressErrorKind } from "@corbie-js/mail";
 
 try {
   await client.send(message);
@@ -152,7 +152,7 @@ value the SDK puts on the wire; `parseAddressList` expands groups and is what to
 use for a header such as `To` or `Cc`.
 
 ```ts
-import { parseAddress, parseAddressList } from "@mxraven/mail";
+import { parseAddress, parseAddressList } from "@corbie-js/mail";
 
 const sender = parseAddress("Acme <Noreply@例え.jp>");
 // { localPart: "Noreply", domain: "xn--r8jz45g.jp", displayName: "Acme" }
@@ -175,7 +175,7 @@ accepts any object with a `render` function that returns HTML, plus optional
 text and subject:
 
 ```ts
-import type { TemplateRenderer } from "@mxraven/mail";
+import type { TemplateRenderer } from "@corbie-js/mail";
 
 const renderer: TemplateRenderer<{ name: string }> = {
   render: ({ name }) => ({
@@ -202,16 +202,16 @@ both text and HTML are present after rendering, the message is sent as
 ### React templates
 
 The companion [`@mxraven/react`](https://www.npmjs.com/package/@mxraven/react)
-package renders React templates on the server
-wherever you call `client.send()`, never in the browser. Install it alongside
-React:
+package renders React templates on the server wherever you call `client.send()`,
+never in the browser. It remains under the old npm scope until the plugin SDK
+is renamed. Install it alongside React:
 
 ```sh
 pnpm add @mxraven/react
 ```
 
 ```tsx
-import { Client, Message } from "@mxraven/mail";
+import { Client, Message } from "@corbie-js/mail";
 import { react } from "@mxraven/react";
 
 function Welcome({ firstName }: { firstName: string }) {
@@ -219,9 +219,9 @@ function Welcome({ firstName }: { firstName: string }) {
 }
 
 const client = new Client({
-  host: "smtp.mxraven.email",
-  username: "mxr_tx_ab12cd34ef56",
-  secret: process.env.MXRAVEN_SECRET!,
+  host: "smtp.corbie.mx",
+  username: "crb_tx_ab12cd34ef56",
+  secret: process.env.CORBIE_SECRET!,
 });
 
 await client.send(
@@ -235,20 +235,20 @@ await client.send(
 
 ## Signed endpoint calls
 
-Routing scripts call tenant-registered endpoints with `mx.http`. mxRaven signs
+Routing scripts call tenant-registered endpoints with `corbie.http`. Corbie signs
 each call with the endpoint's signing secret — not the submission API key —
-using the same `X-MxRaven-*` scheme it used for webhook deliveries. The script
-decides the request body, so `@mxraven/mail/webhook` stops at the signature:
+using the same `X-Corbie-*` scheme it used for webhook deliveries. The script
+decides the request body, so `@corbie-js/mail/webhook` stops at the signature:
 parse the body your endpoint defines.
 
 ### Verifying a call
 
 ```ts
-import { Verifier, WebhookError, webhookHeaders } from "@mxraven/mail/webhook";
+import { Verifier, WebhookError, webhookHeaders } from "@corbie-js/mail/webhook";
 
-const secret = process.env.MXRAVEN_ENDPOINT_SECRET;
+const secret = process.env.CORBIE_ENDPOINT_SECRET;
 if (secret === undefined || secret === "") {
-  throw new Error("MXRAVEN_ENDPOINT_SECRET is required");
+  throw new Error("CORBIE_ENDPOINT_SECRET is required");
 }
 
 const verifier = new Verifier({ secret });
@@ -294,12 +294,12 @@ used. See [Framework support](#framework-support) for concrete recipes.
 
 The signing secret is used as literal key bytes; do not base64-decode it. Pass
 per-key secrets to `Verifier` with `keys` for rotation. The
-`X-MxRaven-Listener` and `X-MxRaven-Revision` headers identify the script call
+`X-Corbie-Listener` and `X-Corbie-Revision` headers identify the script call
 but are not part of the signed canonical request, so do not use them for
 authorization.
 
 An endpoint configured with a stored credential is called with that credential
-header instead of mxRaven's signature. Those calls carry no `X-MxRaven-*`
+header instead of Corbie's signature. Those calls carry no `X-Corbie-*`
 headers, so `Verifier` does not apply; authenticate the credential the endpoint
 expects.
 
@@ -320,16 +320,16 @@ Frameworks with their own request objects — `IncomingMessage` in Express,
 raw body onto the verifier. Express:
 
 ```ts
-import { WebhookError, Verifier } from "@mxraven/mail/webhook";
+import { WebhookError, Verifier } from "@corbie-js/mail/webhook";
 import express from "express";
 
-const verifier = new Verifier({ secret: process.env.MXRAVEN_ENDPOINT_SECRET! });
+const verifier = new Verifier({ secret: process.env.CORBIE_ENDPOINT_SECRET! });
 
 const app = express();
 app.set("trust proxy", true); // use X-Forwarded-Proto/Host behind a proxy
 
 app.post(
-  "/mxraven/risk-check",
+  "/corbie/risk-check",
   express.raw({ type: "*/*" }), // keeps the exact bytes on req.body
   async (req, res) => {
     // express.raw() must be mounted before any express.json() parser.
@@ -359,23 +359,23 @@ pass `request.method`, the public URL, `request.headers`, and the buffer to
 The runtime surfaces are published as separate entry points so the root import
 stays free of endpoint, notification, and feedback code:
 
-- `@mxraven/mail/webhook` — HMAC-SHA256 verification of signed `mx.http` calls.
-- `@mxraven/mail/mime` — inbound message parsing into headers, addresses,
+- `@corbie-js/mail/webhook` — HMAC-SHA256 verification of signed `corbie.http` calls.
+- `@corbie-js/mail/mime` — inbound message parsing into headers, addresses,
   bodies, and attachments.
-- `@mxraven/mail/notify` — client notification events over NATS JetStream and
+- `@corbie-js/mail/notify` — client notification events over NATS JetStream and
   raw-message download.
-- `@mxraven/mail/feedback` — tenant spam/ham training and RFC 8058 one-click
+- `@corbie-js/mail/feedback` — tenant spam/ham training and RFC 8058 one-click
   unsubscribes.
 
 ## Inbound parsing
 
-`@mxraven/mail/mime` decodes raw RFC 5322 bytes into headers, addresses, text
+`@corbie-js/mail/mime` decodes raw RFC 5322 bytes into headers, addresses, text
 and HTML bodies, and attachments. `fetchAndParseRawEmail` downloads an accepted
 event's `rawEmail` reference and parses it in one call; `parseEmail` parses
 bytes you already have:
 
 ```ts
-import { parseEmail } from "@mxraven/mail/mime";
+import { parseEmail } from "@corbie-js/mail/mime";
 
 const email = parseEmail(rawBytes);
 console.log(email.subject, email.from, email.attachments);
@@ -389,7 +389,7 @@ returned as attachments rather than parsed recursively.
 
 ## Client notifications
 
-The notification stream is mxRaven's only push channel for mail events. Enable
+The notification stream is Corbie's only push channel for mail events. Enable
 notifications for a listener with the administrative API, then consume that
 listener's accepted-message, delivery-attempt, and routing-script fault events
 over NATS. The client authenticates with the same API key used for SMTP
@@ -397,16 +397,16 @@ submission and manages the WebSocket transport, acknowledgement, and
 redelivery:
 
 ```ts
-import { NotificationClient } from "@mxraven/mail/notify";
+import { NotificationClient } from "@corbie-js/mail/notify";
 
-const secret = process.env.MXRAVEN_SECRET;
+const secret = process.env.CORBIE_SECRET;
 if (secret === undefined || secret === "") {
-  throw new Error("MXRAVEN_SECRET is required");
+  throw new Error("CORBIE_SECRET is required");
 }
 
 const client = await NotificationClient.connect({
-  url: "wss://notifications.mxraven.com",
-  username: "mxr_tx_ab12cd34ef56",
+  url: "wss://nats.corbie.sh",
+  username: "crb_tx_ab12cd34ef56",
   secret,
   listener: listenerId,
 });
@@ -433,8 +433,8 @@ decision, and — for an MTA listener — a `rawEmail` reference. Download and p
 the message only when you need it:
 
 ```ts
-import { fetchRawEmail } from "@mxraven/mail/notify";
-import { parseEmail } from "@mxraven/mail/mime";
+import { fetchRawEmail } from "@corbie-js/mail/notify";
+import { parseEmail } from "@corbie-js/mail/mime";
 
 if (event.kind === "accepted" && event.accepted.rawEmail.accessToken !== "") {
   const email = parseEmail(await fetchRawEmail(event.accepted.rawEmail));
@@ -448,7 +448,7 @@ granted to MTA listeners only. `rawEmail.accessToken` is a secret; do not log it
 `routingDecision` records what the listener's routing script did:
 `terminalAction`, `usedListenerDefault`, the published `scriptRevisionId` and
 `scriptRevision`, the executed non-terminal `intents`, the `skipped` intents,
-the script's `log` lines, any `fault`, and every `mx.http` call in `httpCalls`.
+the script's `log` lines, any `fault`, and every `corbie.http` call in `httpCalls`.
 A repeated identical call within one MTA transaction carries
 `httpCalls[].cached`. That is enough to debug a listener from the stream alone.
 
@@ -492,21 +492,21 @@ certificate authority or present a client certificate.
 
 ## Feedback
 
-Teach the spam filter with the exact raw message bytes mxRaven processed, or
+Teach the spam filter with the exact raw message bytes Corbie processed, or
 perform a one-click unsubscribe. Learning uses the same submission API key as
 SMTP submission, over HTTP Basic auth.
 
 ```ts
-import { Client } from "@mxraven/mail/feedback";
+import { Client } from "@corbie-js/mail/feedback";
 
-const secret = process.env.MXRAVEN_SECRET;
+const secret = process.env.CORBIE_SECRET;
 if (secret === undefined || secret === "") {
-  throw new Error("MXRAVEN_SECRET is required");
+  throw new Error("CORBIE_SECRET is required");
 }
 
 const feedback = new Client({
-  baseUrl: "https://api.mxraven.com",
-  username: "mxr_tx_ab12cd34ef56",
+  baseUrl: "https://api.corbie.sh",
+  username: "crb_tx_ab12cd34ef56",
   secret,
 });
 
@@ -516,7 +516,7 @@ await feedback.learnSpam(rawMessageBytes);
 ## Examples
 
 Reference examples live in
-[`examples/`](https://github.com/synqronlabs/mxraven-js/tree/main/examples).
+[`examples/`](https://github.com/synqronlabs/corbie-js/tree/main/examples).
 They are not part of the published package, are excluded from the typecheck, and
 are not run by the build. Each file starts with the credentials or paths to
 replace, then shows one workflow:
@@ -524,7 +524,7 @@ replace, then shows one workflow:
 | Example                    | Shows                                                          |
 | -------------------------- | -------------------------------------------------------------- |
 | `send-with-attachments.ts` | SMTP submission with a regular and an inline `cid:` attachment |
-| `send-with-react.tsx`      | Server-side React Email rendering through `@mxraven/react`     |
+| `send-with-react.tsx`      | Server-side React Email rendering through `@corbie-js/react`   |
 | `endpoint-express.ts`      | Express 5 with `express.raw()` and `trust proxy`               |
 | `endpoint-hono.ts`         | Hono on Workers/Deno/Bun, passing `Request` straight through   |
 | `parse-inbound.ts`         | Decoding an `.eml` file into headers, bodies, and attachments  |

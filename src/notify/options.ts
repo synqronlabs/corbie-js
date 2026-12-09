@@ -39,11 +39,11 @@ export interface NotificationTlsOptions {
 export interface NotificationClientOptions {
   /**
    * The client notification tier WebSocket URL, for example
-   * `wss://notifications.mxraven.com`. Only the `ws:` and `wss:` schemes are accepted.
+   * `wss://nats.corbie.sh`. Only the `ws:` and `wss:` schemes are accepted.
    */
   readonly url: string;
   /**
-   * The listener API key prefix, for example `mxr_tx_ab12cd34ef56`.
+   * The listener API key prefix, for example `crb_tx_ab12cd34ef56`.
    *
    * The notification tier authenticates with the same API key used for SMTP
    * submission and recipient feedback.
@@ -99,7 +99,7 @@ export interface NotificationContext {
  *
  * @public
  */
-export const stopConsuming: unique symbol = Symbol("mxraven.mail.notify.stopConsuming");
+export const stopConsuming: unique symbol = Symbol("corbie.mail.notify.stopConsuming");
 
 /** The value a notification handler may return. @public */
 export type NotificationHandlerResult = void | typeof stopConsuming;

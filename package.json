@@ -1,27 +1,27 @@
 {
-  "name": "@mxraven/mail",
+  "name": "@corbie-js/mail",
   "version": "1.0.0",
-  "description": "TypeScript SDK for the mxRaven mail runtime: SMTP submission, client notifications, signed endpoint-call verification, inbound message parsing, and recipient feedback.",
+  "description": "TypeScript SDK for the Corbie mail runtime: SMTP submission, client notifications, signed endpoint-call verification, inbound message parsing, and recipient feedback.",
   "keywords": [
+    "corbie",
     "email",
     "endpoint",
     "feedback",
     "mail",
-    "mxraven",
     "nats",
     "notifications",
     "sdk",
     "smtp"
   ],
-  "homepage": "https://github.com/synqronlabs/mxraven-js",
+  "homepage": "https://github.com/synqronlabs/corbie-js",
   "bugs": {
-    "url": "https://github.com/synqronlabs/mxraven-js/issues"
+    "url": "https://github.com/synqronlabs/corbie-js/issues"
   },
   "license": "Apache-2.0",
   "author": "SynqronLabs Private Limited",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/synqronlabs/mxraven-js.git"
+    "url": "git+https://github.com/synqronlabs/corbie-js.git"
   },
   "files": [
     "dist"
