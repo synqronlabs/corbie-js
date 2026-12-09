@@ -162,6 +162,15 @@ parseAddressList('Friends: "Doe, John" <j@example.com>, a@example.com;');
 // not addresses
 ```
 
+For browsers, workers, and edge runtimes, use the Node-free address entry:
+
+```ts
+import { parseAddress } from "@corbie-js/mail/address";
+```
+
+The `/address` subpath carries only parsing and its errors; it does not load the
+SMTP client, NATS notifications, or any Node.js built-in.
+
 Rejections throw `AddressError` with a stable `kind`, so no message matching is
 needed. A comment is not a display name, so `user@example.com (Bob)` parses
 without one, and an address that cannot be sent — a bad domain label, an
@@ -359,6 +368,8 @@ pass `request.method`, the public URL, `request.headers`, and the buffer to
 The runtime surfaces are published as separate entry points so the root import
 stays free of endpoint, notification, and feedback code:
 
+- `@corbie-js/mail/address` — browser-safe RFC 5322 mailbox parsing and its
+  errors, with no Node.js built-ins.
 - `@corbie-js/mail/webhook` — HMAC-SHA256 verification of signed `corbie.http` calls.
 - `@corbie-js/mail/mime` — inbound message parsing into headers, addresses,
   bodies, and attachments.

@@ -42,6 +42,16 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./address": {
+      "import": {
+        "types": "./dist/address/index.d.ts",
+        "default": "./dist/address/index.js"
+      },
+      "require": {
+        "types": "./dist/address/index.d.cts",
+        "default": "./dist/address/index.cjs"
+      }
+    },
     "./webhook": {
       "import": {
         "types": "./dist/webhook/index.d.ts",
