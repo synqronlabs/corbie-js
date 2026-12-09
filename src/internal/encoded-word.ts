@@ -20,7 +20,7 @@
  * @internal
  */
 
-import { Buffer } from "node:buffer";
+import { decodeBase64 } from "./base64.js";
 
 /** The longest encoded-word this module accepts. */
 const MAX_ENCODED_WORD = 998;
@@ -126,21 +126,6 @@ function decodeWord(encoding: string, payload: string): Uint8Array | undefined {
     default:
       return undefined;
   }
-}
-
-/** Decodes a Base64 payload strictly, rejecting invalid lengths and alphabet. */
-function decodeBase64(payload: string): Uint8Array | undefined {
-  if (payload === "") {
-    return new Uint8Array(0);
-  }
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(payload) || payload.length % 4 !== 0) {
-    return undefined;
-  }
-  const bytes = Buffer.from(payload, "base64");
-  if (bytes.toString("base64") !== payload) {
-    return undefined;
-  }
-  return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
 /** Decodes a `Q` payload: underscores are spaces, `=XX` is a byte. */

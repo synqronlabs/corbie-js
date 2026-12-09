@@ -8,11 +8,10 @@
  * @internal
  */
 
-import { Buffer } from "node:buffer";
-
 import { AddressError, addressErrorKind, type AddressErrorKind } from "../errors.js";
 import { containsNonAscii } from "./ascii.js";
 import { toAsciiDomain } from "./idna.js";
+import { utf8Length } from "./utf8.js";
 
 /** The RFC 5321 limit on the domain, in octets. */
 const MAX_DOMAIN_OCTETS = 255;
@@ -67,7 +66,7 @@ export function normalizeDomain(domain: string): string {
     throw addressError(addressErrorKind.invalidDomain, "invalid domain syntax");
   }
   for (const label of ascii.split(".")) {
-    if (Buffer.byteLength(label, "utf8") > MAX_LABEL_OCTETS) {
+    if (utf8Length(label) > MAX_LABEL_OCTETS) {
       throw addressError(addressErrorKind.invalidDomain, "domain label exceeds 63 octets");
     }
     // RFC 5321 section 4.1.2: a sub-domain is an LDH label, so odd header
@@ -76,7 +75,7 @@ export function normalizeDomain(domain: string): string {
       throw addressError(addressErrorKind.invalidDomain, "invalid domain syntax");
     }
   }
-  if (Buffer.byteLength(ascii, "utf8") > MAX_DOMAIN_OCTETS) {
+  if (utf8Length(ascii) > MAX_DOMAIN_OCTETS) {
     throw addressError(
       addressErrorKind.domainTooLong,
       `domain exceeds ${MAX_DOMAIN_OCTETS} octets`,

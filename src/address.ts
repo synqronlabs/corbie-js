@@ -12,12 +12,12 @@
  * addresses it parses when it builds a message.
  */
 
-import { Buffer } from "node:buffer";
-
 import { AddressError, addressErrorKind, type AddressErrorKind } from "./errors.js";
 import { containsNonAscii } from "./internal/ascii.js";
+import { encodeBase64 } from "./internal/base64.js";
 import { normalizeDomain, normalizeDomainLiteral } from "./internal/domain.js";
 import { decodeHeaderWords } from "./internal/encoded-word.js";
+import { utf8Bytes, utf8Length } from "./internal/utf8.js";
 
 /** The RFC 5321 limit on the local part, in octets. */
 const MAX_LOCAL_PART_OCTETS = 64;
@@ -281,7 +281,7 @@ export function encodeRfc2047(value: string): string {
   let chunk = "";
   let chunkBytes = 0;
   for (const char of value) {
-    const size = Buffer.byteLength(char, "utf8");
+    const size = utf8Length(char);
     if (chunkBytes + size > MAX_ENCODED_WORD_BYTES && chunk !== "") {
       words.push(encodeWord(chunk));
       chunk = "";
@@ -298,7 +298,7 @@ export function encodeRfc2047(value: string): string {
 
 /** Encodes one chunk as a single RFC 2047 encoded-word. */
 function encodeWord(value: string): string {
-  return `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
+  return `=?UTF-8?B?${encodeBase64(utf8Bytes(value))}?=`;
 }
 
 /**
@@ -1011,14 +1011,14 @@ function makeMailbox(localPart: string, domain: string): MailboxAddress {
   assertPathSafe(localPart);
 
   const local = needsQuoting(localPart) ? quote(localPart) : localPart;
-  const localOctets = Buffer.byteLength(local, "utf8");
+  const localOctets = utf8Length(local);
   if (localOctets > MAX_LOCAL_PART_OCTETS) {
     throw addressError(
       addressErrorKind.localPartTooLong,
       `local-part exceeds ${MAX_LOCAL_PART_OCTETS} octets`,
     );
   }
-  if (localOctets + 1 + Buffer.byteLength(domain, "utf8") > MAX_ADDRESS_OCTETS) {
+  if (localOctets + 1 + utf8Length(domain) > MAX_ADDRESS_OCTETS) {
     throw addressError(
       addressErrorKind.addressTooLong,
       `address exceeds ${MAX_ADDRESS_OCTETS} octets`,
