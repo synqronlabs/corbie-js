@@ -1,16 +1,17 @@
 # Corbie Mail SDK (TypeScript)
 
-[![npm](https://img.shields.io/npm/v/@corbie-js/mail?label=NPM&color=007ec6&style=for-the-badge)](https://www.npmjs.com/package/@corbie-js/mail)
+[![NPM](https://img.shields.io/npm/v/@corbie-js/mail?label=NPM&color=007ec6&style=for-the-badge)](https://www.npmjs.com/package/@corbie-js/mail)
 [![CI](https://img.shields.io/github/actions/workflow/status/synqronlabs/corbie-js/ci.yml?branch=main&label=CI&style=for-the-badge)](https://github.com/synqronlabs/corbie-js/actions/workflows/ci.yml)
-[![docs](https://img.shields.io/badge/DOCS-synqronlabs.github.io/corbie-js-007ec6?style=for-the-badge)](https://synqronlabs.github.io/corbie-js)
-[![license](https://img.shields.io/badge/LICENSE-APACHE%202.0-007ec6?style=for-the-badge)](./LICENSE)
-[![Node.js](https://img.shields.io/node/v/@corbie-js/mail?label=NODE&color=fe7d37&style=for-the-badge)](https://nodejs.org)
+[![DOCS](https://img.shields.io/badge/DOCS-API%20REFERENCE-007ec6?style=for-the-badge)](https://synqronlabs.github.io/corbie-js/)
+[![LICENSE](https://img.shields.io/badge/LICENSE-APACHE%202.0-007ec6?style=for-the-badge)](./LICENSE)
+[![NODE](https://img.shields.io/node/v/@corbie-js/mail?label=NODE&color=fe7d37&style=for-the-badge)](https://nodejs.org)
 
 A TypeScript SDK for the Corbie mail-facing runtime surfaces: SMTP submission,
 signed endpoint-call verification, inbound message parsing, client
 notifications, and recipient feedback.
 
-> **Status:** early development. The public API is not yet stable.
+> **Status:** stable. The public API follows Semantic Versioning; breaking
+> changes require a new major release.
 
 ## Install
 
@@ -210,18 +211,17 @@ both text and HTML are present after rendering, the message is sent as
 
 ### React templates
 
-The companion [`@mxraven/react`](https://www.npmjs.com/package/@mxraven/react)
+The companion [`@corbie-js/react`](https://www.npmjs.com/package/@corbie-js/react)
 package renders React templates on the server wherever you call `client.send()`,
-never in the browser. It remains under the old npm scope until the plugin SDK
-is renamed. Install it alongside React:
+never in the browser. Install it alongside React:
 
 ```sh
-pnpm add @mxraven/react
+pnpm add @corbie-js/react
 ```
 
 ```tsx
 import { Client, Message } from "@corbie-js/mail";
-import { react } from "@mxraven/react";
+import { react } from "@corbie-js/react";
 
 function Welcome({ firstName }: { firstName: string }) {
   return <h1>Welcome, {firstName}!</h1>;
@@ -245,10 +245,10 @@ await client.send(
 ## Signed endpoint calls
 
 Routing scripts call tenant-registered endpoints with `corbie.http`. Corbie signs
-each call with the endpoint's signing secret — not the submission API key —
-using the same `X-Corbie-*` scheme it used for webhook deliveries. The script
-decides the request body, so `@corbie-js/mail/webhook` stops at the signature:
-parse the body your endpoint defines.
+each call with the endpoint's signing secret — not the submission credential —
+using the `X-Corbie-*` headers. The script decides the request body, so
+`@corbie-js/mail/webhook` stops at the signature: parse the body your endpoint
+defines.
 
 ### Verifying a call
 
@@ -312,11 +312,9 @@ header instead of Corbie's signature. Those calls carry no `X-Corbie-*`
 headers, so `Verifier` does not apply; authenticate the credential the endpoint
 expects.
 
-Webhook deliveries (`DELIVER_WEBHOOK`, `NOTIFY_WEBHOOK`, and delivery-status
-callbacks) no longer exist. Accepted messages, delivery attempts, and sampled
-routing-script faults arrive on the
-[notification stream](#client-notifications); a tenant that wants a custom push
-calls its own endpoint from the routing script.
+Accepted messages, delivery attempts, and sampled routing-script faults arrive
+on the [notification stream](#client-notifications). A workspace that wants a
+custom push from a routing script calls its own endpoint with `corbie.http`.
 
 ### Framework support
 
@@ -403,9 +401,8 @@ returned as attachments rather than parsed recursively.
 The notification stream is Corbie's only push channel for mail events. Enable
 notifications for a listener with the administrative API, then consume that
 listener's accepted-message, delivery-attempt, and routing-script fault events
-over NATS. The client authenticates with the same API key used for SMTP
-submission and manages the WebSocket transport, acknowledgement, and
-redelivery:
+over NATS. The client authenticates with the listener's credential and manages
+the WebSocket transport, acknowledgement, and redelivery:
 
 ```ts
 import { NotificationClient } from "@corbie-js/mail/notify";
@@ -497,14 +494,14 @@ for await (const { event, ack, nak } of client.events({ signal })) {
 
 The stream retains events for 24 hours regardless of acknowledgement, so a
 client that is offline longer than that cannot recover the gap. Connections
-that share one API key share one durable consumer: events are distributed
-between them, not duplicated to each. Use the `tls` option to trust a private
+that share one listener credential share one durable consumer: events are
+distributed between them, not duplicated to each. Use the `tls` option to trust a private
 certificate authority or present a client certificate.
 
 ## Feedback
 
 Teach the spam filter with the exact raw message bytes Corbie processed, or
-perform a one-click unsubscribe. Learning uses the same submission API key as
+perform a one-click unsubscribe. Learning uses the same submission credential as
 SMTP submission, over HTTP Basic auth.
 
 ```ts

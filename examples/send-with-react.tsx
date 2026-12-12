@@ -1,6 +1,6 @@
 // @ts-nocheck -- reference example, not covered by the SDK typecheck.
 import { Client, Message } from "@corbie-js/mail";
-import { react } from "@mxraven/react";
+import { react } from "@corbie-js/react";
 
 // Replace these with your submission credentials from the Corbie dashboard.
 const CORBIE_SMTP_HOST = "smtp.corbie.mx";
