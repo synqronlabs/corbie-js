@@ -1,6 +1,6 @@
 {
   "name": "@corbie-js/mail",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "TypeScript SDK for the Corbie mail runtime: SMTP and HTTPS submission, client notifications, signed endpoint-call and webhook verification, inbound message parsing, and recipient feedback.",
   "keywords": [
     "corbie",
