@@ -6,9 +6,9 @@
 [![LICENSE](https://img.shields.io/badge/LICENSE-APACHE%202.0-007ec6?style=for-the-badge)](./LICENSE)
 [![NODE](https://img.shields.io/node/v/@corbie-js/mail?label=NODE&color=fe7d37&style=for-the-badge)](https://nodejs.org)
 
-A TypeScript SDK for the Corbie mail-facing runtime surfaces: SMTP submission,
-signed endpoint-call verification, inbound message parsing, client
-notifications, and recipient feedback.
+A TypeScript SDK for the Corbie mail-facing runtime surfaces: SMTP and HTTPS
+submission, signed endpoint-call and notification webhook verification, inbound
+message parsing, client notifications, and recipient feedback.
 
 > **Status:** stable. The public API follows Semantic Versioning; breaking
 > changes require a new major release.
@@ -48,10 +48,10 @@ console.log("accepted as", result.messageRef);
 await client.close();
 ```
 
-The submission service requires STARTTLS and SMTP AUTH, so both are always
-used. The SDK does not read environment variables itself; the example validates
-the variable before constructing the client. Load secrets from a secret manager
-in production. Setting both a plain-text and an HTML body produces a
+SMTP submission requires STARTTLS and SMTP AUTH, so both are always used. The
+SDK does not read environment variables itself; the example validates the
+variable before constructing the client. Load secrets from a secret manager in
+production. Setting both a plain-text and an HTML body produces a
 `multipart/alternative` message; `attachFile` and `attachInline` add
 `multipart/mixed` attachments.
 
@@ -66,6 +66,38 @@ await client.sendRaw(
   rawMessageBytes,
 );
 ```
+
+### Submitting over HTTPS
+
+For environments that can make HTTP requests but cannot speak SMTP, submit raw
+RFC 5322 messages to `POST /v1/messages` with the same listener credential.
+Pass `baseUrl` to `Client` or use the explicit `HttpClient`; a `202` response
+means Corbie durably queued the message:
+
+```ts
+import { HttpClient, Message } from "@corbie-js/mail";
+
+const client = new HttpClient({
+  baseUrl: "https://smtp.corbie.mx",
+  username: "crb_tx_ab12cd34ef56",
+  secret,
+});
+const result = await client.send(message);
+console.log("queued as", result.messageRef);
+await client.close();
+```
+
+`HttpClient` also accepts `host` and an optional `port` (default `443`) and
+builds the HTTPS base URL from them. HTTPS submission supports a subset of
+SMTP: it is raw-message only, returns no per-recipient detail (`recipients` is
+empty), and rejects `DELIVERBY`, `REQUIRETLS`, and DSN envelope parameters
+instead of silently dropping them. A refusal throws `HTTPError` with
+`statusCode`, the stable problem `code`, `detail`, and `retryAfter` in
+milliseconds. When Corbie's mail server made the decision, `smtp` carries the
+underlying `SMTPError` and is also the error's `cause`. Check `retryable` /
+`permanent` or the problem code to decide whether to retry; the SDK does not
+retry automatically. Retry a `429` or `503` with the same request and a stable
+`Message-ID`.
 
 ### Envelope parameters
 
@@ -109,23 +141,29 @@ await client.sendRaw(
 
 `deliveryBy` fails with `DeliveryByUnsupportedError` when the server does not
 advertise `DELIVERBY`; mode `R` must meet the server's advertised minimum
-interval.
+interval. These envelope extensions are SMTP-only and are rejected by the
+HTTPS transport.
 
 ### Errors
 
-Rejected commands throw `SMTPError`; when every recipient is rejected,
+Rejected SMTP commands throw `SMTPError`; when every recipient is rejected,
 `SMTPTransactionError` is thrown with the per-recipient `result`. A requested
 `DELIVERBY` deadline on a server that does not advertise the extension throws
-`DeliveryByUnsupportedError` before the transaction starts.
+`DeliveryByUnsupportedError` before the transaction starts. HTTPS submission
+refusals throw `HTTPError`; when the response carries an SMTP reply, `smtp`
+(and `cause`) is the wrapped `SMTPError`.
 
 ```ts
-import { AddressError, SMTPError, addressErrorKind } from "@corbie-js/mail";
+import { AddressError, HTTPError, SMTPError, addressErrorKind } from "@corbie-js/mail";
 
 try {
   await client.send(message);
 } catch (error) {
   if (error instanceof SMTPError && error.permanent) {
     // 5xx: do not retry the same message.
+  }
+  if (error instanceof HTTPError && error.retryable) {
+    // 429 or 5xx: retry with a stable Message-ID after error.retryAfter.
   }
   if (error instanceof AggregateError) {
     for (const problem of error.errors) {
@@ -242,13 +280,15 @@ await client.send(
 );
 ```
 
-## Signed endpoint calls
+## Signed endpoint and webhook calls
 
-Routing scripts call tenant-registered endpoints with `corbie.http`. Corbie signs
-each call with the endpoint's signing secret — not the submission credential —
-using the `X-Corbie-*` headers. The script decides the request body, so
-`@corbie-js/mail/webhook` stops at the signature: parse the body your endpoint
-defines.
+Routing scripts call tenant-registered endpoints with `corbie.http`, and
+listener webhook subscriptions POST client notification events to endpoints.
+Corbie signs each call with the endpoint's signing secret — not the submission
+credential — using the `X-Corbie-*` headers. A `corbie.http` body is defined by
+the script, while a notification delivery body is a client notification event.
+`@corbie-js/mail/webhook` verifies the signature; use `verifyEvent` to decode a
+notification delivery too.
 
 ### Verifying a call
 
@@ -313,8 +353,52 @@ headers, so `Verifier` does not apply; authenticate the credential the endpoint
 expects.
 
 Accepted messages, delivery attempts, and sampled routing-script faults arrive
-on the [notification stream](#client-notifications). A workspace that wants a
-custom push from a routing script calls its own endpoint with `corbie.http`.
+on the [notification stream](#client-notifications) and can also be delivered
+to a listener webhook subscription. A workspace that wants a custom push from a
+routing script calls its own endpoint with `corbie.http`.
+
+### Notification webhook deliveries
+
+A webhook subscription delivery is a `POST` whose body is the notification
+event JSON and whose `X-Corbie-Event` header (`webhookHeaders.event`) names the
+type: `accepted`, `attempt`, or `fault`. The signature scheme is identical to a
+`corbie.http` call. `Verifier.verifyEvent` verifies the signature and returns
+the decoded notification event:
+
+```ts
+import { Verifier, WebhookError } from "@corbie-js/mail/webhook";
+
+const verifier = new Verifier({ secret: process.env.CORBIE_ENDPOINT_SECRET! });
+
+export default {
+  async fetch(request: Request) {
+    try {
+      const event = await verifier.verifyEvent(request);
+      if (event.kind === "accepted") {
+        console.log("accepted", event.accepted.taskId);
+      } else if (event.kind === "attempt") {
+        console.log("attempt", event.attempt.channel, event.attempt.status);
+      } else {
+        console.log("script fault", event.fault.fault.message);
+      }
+    } catch (error) {
+      return new Response(null, {
+        status: error instanceof WebhookError ? error.status : 500,
+      });
+    }
+    return new Response(null, { status: 204 });
+  },
+};
+```
+
+The `X-Corbie-Webhook-ID` header identifies the event and is the same on every
+retry, so it can be used to drop duplicates. Event types you do not recognize
+should be ignored; `verifyEvent` probes the body when the event header is
+unknown. Return any `2xx` status to acknowledge a delivery; anything else is
+retried by Corbie. An endpoint with a stored credential receives its credential
+header instead of the signature and `X-Corbie-*` headers. `decodeEvent` from
+`@corbie-js/mail/webhook` or `@corbie-js/mail/notify` decodes a raw event body
+without a request.
 
 ### Framework support
 
@@ -368,7 +452,8 @@ stays free of endpoint, notification, and feedback code:
 
 - `@corbie-js/mail/address` — browser-safe RFC 5322 mailbox parsing and its
   errors, with no Node.js built-ins.
-- `@corbie-js/mail/webhook` — HMAC-SHA256 verification of signed `corbie.http` calls.
+- `@corbie-js/mail/webhook` — HMAC-SHA256 verification of signed `corbie.http`
+  calls and notification webhook deliveries, with notification event decoding.
 - `@corbie-js/mail/mime` — inbound message parsing into headers, addresses,
   bodies, and attachments.
 - `@corbie-js/mail/notify` — client notification events over NATS JetStream and
@@ -398,11 +483,14 @@ returned as attachments rather than parsed recursively.
 
 ## Client notifications
 
-The notification stream is Corbie's only push channel for mail events. Enable
+The notification stream is Corbie's pull channel for mail events. Enable
 notifications for a listener with the administrative API, then consume that
 listener's accepted-message, delivery-attempt, and routing-script fault events
-over NATS. The client authenticates with the listener's credential and manages
-the WebSocket transport, acknowledgement, and redelivery:
+over NATS. The same events can also be delivered to a listener webhook
+subscription and verified with `@corbie-js/mail/webhook`; `decodeEvent` from
+`@corbie-js/mail/notify` decodes an event from its kind and raw JSON body. The
+client authenticates with the listener's credential and manages the WebSocket
+transport, acknowledgement, and redelivery:
 
 ```ts
 import { NotificationClient } from "@corbie-js/mail/notify";
@@ -533,7 +621,9 @@ replace, then shows one workflow:
 | -------------------------- | -------------------------------------------------------------- |
 | `send-with-attachments.ts` | SMTP submission with a regular and an inline `cid:` attachment |
 | `send-with-react.tsx`      | Server-side React Email rendering through `@corbie-js/react`   |
+| `send-over-https.ts`       | Raw-message HTTPS submission with `HttpClient`                 |
 | `endpoint-express.ts`      | Express 5 with `express.raw()` and `trust proxy`               |
+| `events-webhook.ts`        | Verifying and decoding notification webhook deliveries         |
 | `endpoint-hono.ts`         | Hono on Workers/Deno/Bun, passing `Request` straight through   |
 | `parse-inbound.ts`         | Decoding an `.eml` file into headers, bodies, and attachments  |
 | `notifications.ts`         | Consuming client notification events from a NATS JetStream     |

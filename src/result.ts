@@ -5,20 +5,28 @@
  */
 export interface Result {
   /**
-   * The Corbie message reference from the server's final `message_ref=<uuid>` reply. It is empty
-   * when the server did not report one.
+   * The Corbie message reference from the server's final `message_ref=<uuid>`
+   * SMTP reply or the HTTPS submission response. It is empty when the server
+   * did not report one.
    */
   readonly messageRef: string;
 
-  /** The three-digit SMTP reply code of the final reply. */
+  /**
+   * The three-digit SMTP reply code of the final reply, or the HTTP status for
+   * HTTPS submission.
+   */
   readonly code: number;
 
-  /** The final SMTP reply text. It is intended for humans and is not stable. */
+  /**
+   * The final SMTP reply text, or the HTTP status line for HTTPS submission.
+   * It is intended for humans and is not stable.
+   */
   readonly message: string;
 
   /**
-   * Per-recipient acceptance. It is populated when the server returned individual `RCPT TO`
-   * responses.
+   * Per-recipient acceptance. It is populated when the server returned
+   * individual `RCPT TO` responses over SMTP. HTTPS submission does not return
+   * per-recipient detail.
    */
   readonly recipients: readonly RecipientResult[];
 }

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { decodeNotification } from "./decode.js";
+import { decodeEvent, decodeNotification } from "./decode.js";
 import { DecodeError } from "./errors.js";
 import { attemptChannel, notificationKind, statusOutcome } from "./event.js";
 import { routingIntentKind, terminalAction } from "./routing.js";
@@ -498,5 +498,44 @@ describe("decodeNotification", () => {
       raw_email: { url: "", access_token: "" },
     });
     expect(() => decodeNotification("x.events.accepted", Buffer.from(body))).toThrow(DecodeError);
+  });
+});
+
+describe("decodeEvent", () => {
+  it("decodes by explicit kind and trims whitespace", () => {
+    const event = decodeEvent(" attempt ", Buffer.from(smtpAttemptBody));
+    expect(event.kind).toBe(notificationKind.attempt);
+    if (event.kind !== notificationKind.attempt) {
+      throw new Error("expected an attempt event");
+    }
+    expect(event.attempt.taskId).toBe("task-1");
+    expect(event.attempt.status).toBe(statusOutcome.deferred);
+  });
+
+  it.each([
+    ["accepted", acceptedBody, notificationKind.accepted],
+    ["attempt", s3AttemptBody, notificationKind.attempt],
+    ["fault", faultBody, notificationKind.fault],
+  ])("falls back to the %s body shape for an empty or unknown kind", (kind, body, expected) => {
+    expect(decodeEvent("", Buffer.from(body)).kind).toBe(expected);
+    expect(decodeEvent("unknown", Buffer.from(body)).kind).toBe(expected);
+    expect(decodeEvent(` ${kind} `, Buffer.from(body)).kind).toBe(expected);
+  });
+
+  it("reports the kind as the error subject for explicit decoding", () => {
+    let thrown: unknown;
+    try {
+      decodeEvent("accepted", Buffer.from("{"));
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(DecodeError);
+    expect((thrown as DecodeError).subject).toBe("accepted");
+  });
+
+  it("rejects an unrecognized body", () => {
+    expect(() => decodeEvent("unknown", Buffer.from(JSON.stringify({ foo: "bar" })))).toThrow(
+      DecodeError,
+    );
   });
 });

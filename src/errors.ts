@@ -119,6 +119,117 @@ export class SMTPError extends Error {
 }
 
 /**
+ * Options for an {@link HTTPError}.
+ *
+ * @public
+ */
+export interface HTTPErrorOptions {
+  /** The HTTP response status. */
+  readonly statusCode: number;
+  /** The stable machine-readable problem code, when provided. */
+  readonly code?: string;
+  /** The human-readable explanation, when provided. */
+  readonly detail?: string;
+  /** The server-requested retry delay in milliseconds, when present. */
+  readonly retryAfter?: number;
+  /** The underlying SMTP refusal, when the mail server made the decision. */
+  readonly smtp?: SMTPError;
+}
+
+/**
+ * A refusal from the Corbie HTTPS submission endpoint.
+ *
+ * {@link HTTPError.statusCode} is the HTTP status, {@link HTTPError.code} is
+ * the stable problem code from the response body (for example
+ * `not_permitted`, `rate_limited`, or `message_too_large`), and
+ * {@link HTTPError.detail} is a human-readable explanation that is not stable.
+ * When the endpoint's mail server made the decision, {@link HTTPError.smtp}
+ * carries its reply and is also the error's `cause`.
+ *
+ * @example
+ * ```ts
+ * try {
+ *   await client.send(message);
+ * } catch (error) {
+ *   if (error instanceof HTTPError && error.retryable) {
+ *     // Retry after error.retryAfter ?? a backoff with a stable Message-ID.
+ *   }
+ * }
+ * ```
+ *
+ * @public
+ */
+export class HTTPError extends Error {
+  /** The HTTP response status. */
+  readonly statusCode: number;
+
+  /** The stable machine-readable problem code, or an empty string. */
+  readonly code: string;
+
+  /** The safe human-readable explanation, or an empty string. */
+  readonly detail: string;
+
+  /** The server-requested retry delay in milliseconds, when present. */
+  readonly retryAfter?: number;
+
+  /** The underlying SMTP refusal, when the mail server made the decision. */
+  readonly smtp?: SMTPError;
+
+  /**
+   * @param options - The HTTP status, problem details, retry hint, and
+   * underlying SMTP refusal.
+   */
+  constructor(options: HTTPErrorOptions) {
+    const parts = ["mail: HTTP submission"];
+    if (options.statusCode !== 0) {
+      parts.push(String(options.statusCode));
+    }
+    if (options.code !== undefined && options.code !== "") {
+      parts.push(options.code);
+    }
+    let message = parts.join(" ");
+    const detail = options.detail ?? "";
+    if (detail !== "") {
+      message += `: ${detail}`;
+    } else if (options.smtp !== undefined && options.smtp.message !== "") {
+      message += `: ${options.smtp.message}`;
+    }
+    super(message, options.smtp === undefined ? undefined : { cause: options.smtp });
+    this.name = "HTTPError";
+    this.statusCode = options.statusCode;
+    this.code = options.code ?? "";
+    this.detail = options.detail ?? "";
+    this.retryAfter = options.retryAfter;
+    this.smtp = options.smtp;
+  }
+
+  /**
+   * Reports whether the request may succeed if retried later.
+   *
+   * Rate limits (429) and server-side failures (5xx) are retryable.
+   */
+  get retryable(): boolean {
+    return this.statusCode === 429 || this.statusCode >= 500;
+  }
+
+  /**
+   * Reports whether the refusal is permanent.
+   *
+   * When {@link HTTPError.smtp} is present the server's SMTP classification is
+   * used; otherwise permanent refusals are 4xx responses other than 429.
+   */
+  get permanent(): boolean {
+    if (this.smtp !== undefined) {
+      return this.smtp.permanent;
+    }
+    return this.statusCode >= 400 && this.statusCode < 500 && this.statusCode !== 429;
+  }
+}
+
+/** An alias for {@link HTTPError}. @public */
+export { HTTPError as SubmissionError };
+
+/**
  * The submission server did not advertise the `DELIVERBY` extension, so a
  * requested delivery deadline (RFC 2852) cannot be honored.
  *

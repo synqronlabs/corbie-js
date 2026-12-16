@@ -1,17 +1,19 @@
 /**
  * Corbie request signature verification.
  *
- * Routing scripts call tenant endpoints with `corbie.http`, and Corbie signs each
- * call with the endpoint's key using the same scheme it used for webhooks. A
- * receiver verifies the request with a {@link Verifier} and then parses its own
- * payload; the script decides the body, so this module does not impose a
- * payload model.
+ * Routing scripts call tenant endpoints with `corbie.http`, and a listener
+ * webhook subscription POSTs client notification events to an endpoint. Corbie
+ * signs every call with the endpoint's key. A receiver verifies the request
+ * with a {@link Verifier} and then parses its own payload; a notification
+ * delivery can also be verified and decoded with {@link Verifier.verifyEvent}.
  */
 
 import { Buffer } from "node:buffer";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import { readBoundedBody } from "../internal/body.js";
+import { decodeEvent as decodeNotificationEvent } from "../notify/decode.js";
+import type { NotificationEvent } from "../notify/event.js";
 import { InvalidSignatureError, PayloadTooLargeError, WebhookRequestError } from "./errors.js";
 
 /**
@@ -20,9 +22,10 @@ import { InvalidSignatureError, PayloadTooLargeError, WebhookRequestError } from
  * HTTP header names are case-insensitive; these constants carry the canonical
  * spelling used by Corbie.
  *
- * The listener and revision headers identify the script call but are not part
- * of the signed canonical request. Treat them as context, not as an
- * authorization decision.
+ * The listener and revision headers identify the script call, and the event
+ * header names a notification webhook delivery's type. They are not part of the
+ * signed canonical request; treat them as context, not as an authorization
+ * decision.
  *
  * @public
  */
@@ -39,7 +42,30 @@ export const webhookHeaders = {
   listener: "X-Corbie-Listener",
   /** The script revision that made the call. */
   revision: "X-Corbie-Revision",
+  /**
+   * The notification event type on a webhook subscription delivery:
+   * `accepted`, `attempt`, or `fault`. Not signed.
+   */
+  event: "X-Corbie-Event",
 } as const;
+
+/**
+ * Decodes a notification webhook delivery body.
+ *
+ * `kind` is the value of {@link webhookHeaders.event}; when it is omitted or
+ * not recognized, the body is probed for its shape.
+ *
+ * @param kind - The event type header value, or an empty string to probe.
+ * @param body - The raw JSON delivery body.
+ * @returns The decoded notification event.
+ * @throws `DecodeError` From `@corbie-js/mail/notify` when the body cannot be
+ * decoded.
+ *
+ * @public
+ */
+export function decodeEvent(kind: string, body: Uint8Array): NotificationEvent {
+  return decodeNotificationEvent(kind, body);
+}
 
 /** Options for a {@link Verifier}. @public */
 export interface VerifierOptions {
@@ -83,11 +109,12 @@ const DEFAULT_TOLERANCE = 5 * 60 * 1000;
 const DEFAULT_MAX_BODY_BYTES = 1 << 20;
 
 /**
- * Verifies the signature of an Corbie request.
+ * Verifies the signature of a Corbie endpoint request.
  *
- * This verifies signed `corbie.http` calls only. An endpoint configured with a
- * stored credential is called with that credential header instead and carries
- * no `X-Corbie-*` headers; authenticate it yourself.
+ * This verifies signed `corbie.http` calls and signed notification webhook
+ * deliveries. An endpoint configured with a stored credential is called with
+ * that credential header instead and carries no `X-Corbie-*` headers;
+ * authenticate it yourself.
  *
  * A verifier is safe for concurrent use once constructed. Configure it with a
  * signing secret or with per-key secrets for rotation.
@@ -170,10 +197,75 @@ export class Verifier {
    * limit.
    */
   async verify(request: Request | WebhookRequestParts, options: VerifyOptions = {}): Promise<void> {
+    await this.verifiedRequest(request, options);
+  }
+
+  /**
+   * Verifies a webhook subscription delivery and decodes its notification
+   * event.
+   *
+   * The event type comes from `X-Corbie-Event` (`webhookHeaders.event`) and the
+   * body is the same notification JSON a worker receives from the client
+   * notification stream. The signature is checked exactly as in
+   * {@link Verifier.verify}, and a `Request` body remains readable for
+   * inspection. A missing event header or an undecodable body throws a
+   * {@link WebhookRequestError} with status `400`; a decode failure is its
+   * `cause`.
+   *
+   * @param request - The incoming request, or its framework-independent fields.
+   * @param options - An optional cancellation signal for the body read.
+   * @returns The decoded notification event.
+   * @throws {@link InvalidSignatureError} When the signature does not match.
+   * @throws {@link WebhookRequestError} When headers are missing, the timestamp
+   * is stale, the URL is invalid, the signing key is unknown, or the event
+   * header/body cannot be decoded.
+   * @throws {@link PayloadTooLargeError} When the body exceeds the configured
+   * limit.
+   *
+   * @public
+   */
+  async verifyEvent(
+    request: Request | WebhookRequestParts,
+    options: VerifyOptions = {},
+  ): Promise<NotificationEvent> {
+    const { body, headers } = await this.verifiedRequest(request, options);
+    const kind = headers.get(webhookHeaders.event)?.trim() ?? "";
+    if (kind === "") {
+      throw new WebhookRequestError("webhook: missing event header");
+    }
+    try {
+      return decodeEvent(kind, body);
+    } catch (cause) {
+      throw new WebhookRequestError("webhook: decode event body", cause);
+    }
+  }
+
+  /**
+   * An alias for {@link Verifier.verifyEvent}.
+   *
+   * @param request - The incoming request, or its framework-independent fields.
+   * @param options - An optional cancellation signal for the body read.
+   * @returns The decoded notification event.
+   *
+   * @public
+   */
+  verifyNotification(
+    request: Request | WebhookRequestParts,
+    options: VerifyOptions = {},
+  ): Promise<NotificationEvent> {
+    return this.verifyEvent(request, options);
+  }
+
+  /** Reads a bounded body and verifies the signature headers. */
+  private async verifiedRequest(
+    request: Request | WebhookRequestParts,
+    options: VerifyOptions,
+  ): Promise<{ readonly body: Uint8Array; readonly headers: Headers }> {
     if (request instanceof Request) {
       const body = await this.readBody(request, options.signal);
-      this.check(request.method, new URL(request.url), request.headers, body);
-      return;
+      const headers = request.headers;
+      this.check(request.method, new URL(request.url), headers, body);
+      return { body, headers };
     }
 
     if (request.body.byteLength > this.maxBodyBytes) {
@@ -185,7 +277,9 @@ export class Verifier {
     } catch (cause) {
       throw new WebhookRequestError("webhook: invalid request URL", cause);
     }
-    this.check(request.method, url, headersFromParts(request.headers), request.body);
+    const headers = headersFromParts(request.headers);
+    this.check(request.method, url, headers, request.body);
+    return { body: request.body, headers };
   }
 
   private async readBody(request: Request, signal?: AbortSignal): Promise<Uint8Array> {

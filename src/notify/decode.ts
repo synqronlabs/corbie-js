@@ -36,7 +36,37 @@ import type {
 type JsonObject = Record<string, unknown>;
 
 /**
- * Decodes one notification body.
+ * Decodes one notification event from its kind and raw JSON body.
+ *
+ * `kind` is the event type, such as `accepted`, `attempt`, or `fault`, as
+ * carried by the `X-Corbie-Event` webhook header or the final token of the
+ * notification subject. When `kind` is empty or not recognized, the body is
+ * probed for its shape: an attempt carries a `channel`, an accepted event
+ * carries a `routing_decision`, and a fault event carries a top-level `fault`.
+ *
+ * @param kind - The event kind, or an empty string to probe the body.
+ * @param body - The raw JSON body.
+ * @returns The decoded notification event.
+ * @throws {@link DecodeError} When the body is not valid JSON, has a field of
+ * the wrong type, or cannot be identified.
+ *
+ * @example
+ * ```ts
+ * const event = decodeEvent(request.headers.get("X-Corbie-Event") ?? "", rawBody);
+ * if (event.kind === "accepted") {
+ *   console.log(event.accepted.taskId);
+ * }
+ * ```
+ *
+ * @public
+ */
+export function decodeEvent(kind: string, body: Uint8Array): NotificationEvent {
+  const trimmed = kind.trim();
+  return decodeByKind(trimmed, trimmed, body);
+}
+
+/**
+ * Decodes one notification body from its subject.
  *
  * The event kind is the final token of the subject. When the subject is
  * unavailable or unrecognized, the body is probed: an attempt carries a
@@ -52,6 +82,11 @@ type JsonObject = Record<string, unknown>;
  * @internal
  */
 export function decodeNotification(subject: string, body: Uint8Array): NotificationEvent {
+  return decodeByKind(subjectKind(subject), subject, body);
+}
+
+/** Decodes a body using an explicit or inferred kind. */
+function decodeByKind(kind: string, subject: string, body: Uint8Array): NotificationEvent {
   let parsed: unknown;
   try {
     parsed = JSON.parse(new TextDecoder().decode(body));
@@ -60,7 +95,7 @@ export function decodeNotification(subject: string, body: Uint8Array): Notificat
   }
   const source = asObject(parsed, subject, "body");
 
-  switch (subjectKind(subject)) {
+  switch (kind) {
     case notificationKind.accepted:
       return decodeAccepted(source, subject);
     case notificationKind.attempt:

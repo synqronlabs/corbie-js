@@ -1,17 +1,19 @@
 {
   "name": "@corbie-js/mail",
   "version": "2.1.0",
-  "description": "TypeScript SDK for the Corbie mail runtime: SMTP submission, client notifications, signed endpoint-call verification, inbound message parsing, and recipient feedback.",
+  "description": "TypeScript SDK for the Corbie mail runtime: SMTP and HTTPS submission, client notifications, signed endpoint-call and webhook verification, inbound message parsing, and recipient feedback.",
   "keywords": [
     "corbie",
     "email",
     "endpoint",
     "feedback",
+    "https",
     "mail",
     "nats",
     "notifications",
     "sdk",
-    "smtp"
+    "smtp",
+    "webhook"
   ],
   "homepage": "https://github.com/synqronlabs/corbie-js",
   "bugs": {

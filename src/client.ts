@@ -2,6 +2,11 @@ import type { ConnectionOptions as TlsConnectionOptions } from "node:tls";
 
 import { parseAddress } from "./address.js";
 import { DeliveryByUnsupportedError, SMTPTransactionError } from "./errors.js";
+import {
+  DEFAULT_HTTP_SUBMISSION_TIMEOUT,
+  HttpTransport,
+  resolveHttpSubmissionEndpoint,
+} from "./internal/http.js";
 import { SmtpDialer } from "./internal/smtp/dialer.js";
 import {
   SmtpSessionError as InternalSessionError,
@@ -51,7 +56,57 @@ export interface ClientOptions {
   readonly localName?: string;
 }
 
-/** Per-call options for {@link Client.send} and {@link Client.sendRaw}. */
+/** A minimal `fetch`-compatible function. @public */
+export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
+
+/**
+ * Options for submitting over the Corbie HTTPS submission endpoint.
+ *
+ * Use with {@link Client} or {@link HttpClient}. The endpoint defaults to
+ * `POST <baseUrl>/v1/messages`.
+ *
+ * @public
+ */
+export interface HttpClientOptions {
+  /** The HTTPS submission base URL, for example `https://smtp.corbie.mx`. */
+  readonly baseUrl: string;
+  /** The submission credential username, for example `crb_tx_ab12cd34ef56`. */
+  readonly username: string;
+  /** The submission credential secret. */
+  readonly secret: string;
+  /** The `fetch` implementation to use. Defaults to the global `fetch`. */
+  readonly fetch?: FetchLike;
+  /** The whole-request timeout in milliseconds. Defaults to 660000 (11 minutes). */
+  readonly timeout?: number;
+}
+
+/**
+ * Options for {@link HttpClient} when deriving the HTTPS base URL from a host
+ * and optional port.
+ *
+ * @public
+ */
+export interface HttpClientAddressOptions {
+  /** The submission server host. A scheme or port must not be included. */
+  readonly host: string;
+  /** The HTTPS port. Defaults to 443. */
+  readonly port?: number;
+  /** The submission credential username, for example `crb_tx_ab12cd34ef56`. */
+  readonly username: string;
+  /** The submission credential secret. */
+  readonly secret: string;
+  /** The `fetch` implementation to use. Defaults to the global `fetch`. */
+  readonly fetch?: FetchLike;
+  /** The whole-request timeout in milliseconds. Defaults to 660000 (11 minutes). */
+  readonly timeout?: number;
+}
+
+/**
+ * Per-call options for {@link Client.send} and {@link Client.sendRaw}.
+ *
+ * The envelope extension fields are SMTP-only; the HTTPS transport rejects them
+ * rather than silently dropping them.
+ */
 export interface SendOptions {
   /** Cancels the submission. */
   readonly signal?: AbortSignal;
@@ -82,11 +137,14 @@ export interface SendOptions {
 const DEFAULT_POOL_SIZE = 5;
 
 /**
- * Submits mail to the Corbie SMTP submission service.
+ * Submits mail to Corbie over SMTP or the HTTPS submission endpoint.
  *
- * A client maintains a bounded pool of authenticated connections and is safe
- * for concurrent use. The submission service requires STARTTLS and SMTP AUTH,
- * so both are always used.
+ * With {@link ClientOptions.host} a client maintains a bounded pool of
+ * authenticated SMTP connections and is safe for concurrent use. Submission
+ * requires STARTTLS and SMTP AUTH, so both are always used. With
+ * {@link HttpClientOptions.baseUrl} (or the explicit {@link HttpClient}) it
+ * submits raw RFC 5322 messages to `POST /v1/messages` using the same listener
+ * credential over HTTP Basic auth.
  *
  * @example
  * ```ts
@@ -109,15 +167,49 @@ const DEFAULT_POOL_SIZE = 5;
  * @public
  */
 export class Client {
-  private readonly pool: SmtpPool;
+  private readonly pool: SmtpPool | undefined;
+  private readonly http: HttpTransport | undefined;
 
   /**
-   * @param options - The server address, credentials, and tuning options.
+   * @param options - The server address or base URL, credentials, and tuning
+   * options.
    * @throws `Error` When required options are missing or invalid.
    */
-  constructor(options: ClientOptions) {
+  constructor(options: ClientOptions | HttpClientOptions) {
+    if (options === null || typeof options !== "object") {
+      throw new Error("mail: options are required");
+    }
+    if (isHttpClientOptions(options)) {
+      if ("host" in options && options.host !== undefined) {
+        throw new Error("mail: use either host or baseUrl, not both");
+      }
+      if (options.username.trim() === "") {
+        throw new Error("mail: username must not be empty");
+      }
+      if (options.secret === "") {
+        throw new Error("mail: secret must not be empty");
+      }
+      const timeout = options.timeout ?? DEFAULT_HTTP_SUBMISSION_TIMEOUT;
+      if (!Number.isFinite(timeout) || timeout <= 0) {
+        throw new Error(`mail: invalid timeout ${timeout}`);
+      }
+      const fetchImpl = options.fetch === undefined ? globalThis.fetch : options.fetch;
+      if (typeof fetchImpl !== "function") {
+        throw new Error("mail: fetch must be a function");
+      }
+      this.http = new HttpTransport({
+        endpoint: resolveHttpSubmissionEndpoint(options.baseUrl),
+        username: options.username,
+        secret: options.secret,
+        fetch: fetchImpl,
+        timeout,
+      });
+      this.pool = undefined;
+      return;
+    }
+
     const port = options.port ?? defaultAddressPort;
-    if (options.host.trim() === "") {
+    if (!("host" in options) || typeof options.host !== "string" || options.host.trim() === "") {
       throw new Error("mail: server host is required");
     }
     if (!Number.isInteger(port) || port <= 0 || port > 65535) {
@@ -152,6 +244,7 @@ export class Client {
       dialer,
       size: options.poolSize ?? DEFAULT_POOL_SIZE,
     });
+    this.http = undefined;
   }
 
   /**
@@ -160,9 +253,11 @@ export class Client {
    * @param message - The message to submit. It may be sent more than once.
    * @param options - An optional cancellation signal.
    * @returns The server's result for the submission.
-   * @throws {@link SMTPError} When the server rejects a command.
+   * @throws {@link SMTPError} When the SMTP server rejects a command.
    * @throws {@link SMTPTransactionError} When every recipient is rejected; the
    * per-recipient detail is on {@link SMTPTransactionError.result}.
+   * @throws {@link HTTPError} When the HTTPS submission endpoint refuses the
+   * request.
    *
    * @public
    */
@@ -170,9 +265,13 @@ export class Client {
     if (!(message instanceof Message)) {
       throw new Error("mail: message is required");
     }
+    if (this.http !== undefined) {
+      return this.http.send(message, options);
+    }
     const built = await message.resolve();
+    const pool = this.requirePool();
     return this.transact(
-      (signal) => this.pool.send(this.toEnvelope(built, options), built.data, {}, signal),
+      (signal) => pool.send(this.toEnvelope(built, options), built.data, {}, signal),
       options.signal,
     );
   }
@@ -187,8 +286,10 @@ export class Client {
    * @param data - The raw message bytes, or an async stream of chunks.
    * @param options - An optional cancellation signal.
    * @returns The server's result for the submission.
-   * @throws {@link SMTPError} When the server rejects a command.
+   * @throws {@link SMTPError} When the SMTP server rejects a command.
    * @throws {@link SMTPTransactionError} When every recipient is rejected.
+   * @throws {@link HTTPError} When the HTTPS submission endpoint refuses the
+   * request.
    *
    * @public
    */
@@ -198,15 +299,31 @@ export class Client {
     options: SendOptions = {},
   ): Promise<Result> {
     const smtpEnvelope = this.envelopeFromPublic(envelope, options);
-    return this.transact(
-      (signal) => this.pool.sendRaw(smtpEnvelope, data, {}, signal),
-      options.signal,
-    );
+    if (this.http !== undefined) {
+      return this.http.sendRaw(smtpEnvelope, data, options);
+    }
+    const pool = this.requirePool();
+    return this.transact((signal) => pool.sendRaw(smtpEnvelope, data, {}, signal), options.signal);
   }
 
-  /** Releases the pooled connections. It is safe to call more than once. */
+  /**
+   * Releases the pooled connections. It is safe to call more than once.
+   *
+   * For the HTTPS transport there are no pooled connections to release.
+   */
   async close(): Promise<void> {
-    await this.pool.close();
+    if (this.http !== undefined) {
+      return;
+    }
+    await this.requirePool().close();
+  }
+
+  /** Returns the SMTP pool, reporting an uninitialized client cleanly. */
+  private requirePool(): SmtpPool {
+    if (this.pool === undefined) {
+      throw new Error("mail: client is not initialized");
+    }
+    return this.pool;
   }
 
   private async transact(
@@ -250,6 +367,13 @@ export class Client {
       extensionParams: options.extensionParams,
     };
   }
+}
+
+/** Narrows constructor options to the HTTPS form. */
+function isHttpClientOptions(
+  options: ClientOptions | HttpClientOptions,
+): options is HttpClientOptions {
+  return "baseUrl" in options;
 }
 
 /** Converts a public envelope recipient into its internal form. */

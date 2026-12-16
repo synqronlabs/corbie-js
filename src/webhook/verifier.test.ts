@@ -2,11 +2,13 @@ import { createHash, createHmac } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { DecodeError, notificationKind } from "../notify/index.js";
 import {
   InvalidSignatureError,
   PayloadTooLargeError,
   Verifier,
   WebhookRequestError,
+  decodeEvent,
   webhookHeaders,
   type WebhookRequestParts,
 } from "./index.js";
@@ -46,6 +48,7 @@ interface RequestParts {
   readonly webhookId?: string;
   readonly kid?: string | null;
   readonly signature?: string | null;
+  readonly event?: string;
 }
 
 function buildRequest(parts: RequestParts): Request {
@@ -63,6 +66,9 @@ function buildRequest(parts: RequestParts): Request {
   }
   if (parts.kid !== null) {
     headers[webhookHeaders.signatureKid] = parts.kid ?? testKid;
+  }
+  if (parts.event !== undefined) {
+    headers[webhookHeaders.event] = parts.event;
   }
   return new Request(url, { method, headers, body: parts.body });
 }
@@ -243,5 +249,114 @@ describe("Verifier", () => {
     [{ secret: testSecret, maxBodyBytes: 0 }, /body size/],
   ])("rejects invalid options %#", (options, pattern) => {
     expect(() => new Verifier(options)).toThrow(pattern);
+  });
+});
+
+describe("notification webhook deliveries", () => {
+  const attemptBody = JSON.stringify({
+    channel: "smtp",
+    task_id: "task-1",
+    tenant_id: "tenant-1",
+    listener_id: "listener-1",
+    status: "delivered",
+    attempt: 1,
+    occurred_at_utc: 1_700_000_000,
+  });
+
+  it("exposes the event header name", () => {
+    expect(webhookHeaders.event).toBe("X-Corbie-Event");
+  });
+
+  it("verifies and decodes a signed event delivery", async () => {
+    const verifier = new Verifier({ secret: testSecret });
+    const request = buildRequest({
+      secret: testSecret,
+      body: attemptBody,
+      timestamp: nowSeconds(),
+      event: "attempt",
+    });
+
+    const event = await verifier.verifyEvent(request);
+    expect(event.kind).toBe(notificationKind.attempt);
+    if (event.kind !== notificationKind.attempt) {
+      throw new Error("expected an attempt event");
+    }
+    expect(event.attempt.taskId).toBe("task-1");
+    expect(event.attempt.status).toBe("delivered");
+    expect(await request.text()).toBe(attemptBody);
+  });
+
+  it("supports framework request parts and the notification alias", async () => {
+    const verifier = new Verifier({ secret: testSecret });
+    const parts = buildParts({
+      secret: testSecret,
+      body: attemptBody,
+      timestamp: nowSeconds(),
+      event: "attempt",
+    });
+
+    const event = await verifier.verifyNotification(parts);
+    expect(event.kind).toBe(notificationKind.attempt);
+  });
+
+  it("probes the body when the event header is unrecognized", async () => {
+    const verifier = new Verifier({ secret: testSecret });
+    const request = buildRequest({
+      secret: testSecret,
+      body: attemptBody,
+      timestamp: nowSeconds(),
+      event: "future-event-type",
+    });
+
+    const event = await verifier.verifyEvent(request);
+    expect(event.kind).toBe(notificationKind.attempt);
+  });
+
+  it("requires the event header after verifying the signature", async () => {
+    const verifier = new Verifier({ secret: testSecret });
+    const request = buildRequest({
+      secret: testSecret,
+      body: attemptBody,
+      timestamp: nowSeconds(),
+    });
+
+    await expect(verifier.verifyEvent(request)).rejects.toMatchObject({
+      name: "WebhookRequestError",
+      status: 400,
+    });
+    expect(await request.text()).toBe(attemptBody);
+  });
+
+  it("rejects a bad signature before decoding", async () => {
+    const verifier = new Verifier({ secret: testSecret });
+    const request = buildRequest({
+      secret: "whsec_other",
+      body: attemptBody,
+      timestamp: nowSeconds(),
+      event: "attempt",
+    });
+
+    await expect(verifier.verifyEvent(request)).rejects.toBeInstanceOf(InvalidSignatureError);
+  });
+
+  it("wraps a decode failure in a 400 request error", async () => {
+    const verifier = new Verifier({ secret: testSecret });
+    const request = buildRequest({
+      secret: testSecret,
+      body: "{",
+      timestamp: nowSeconds(),
+      event: "attempt",
+    });
+
+    const error = await verifier.verifyEvent(request).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(WebhookRequestError);
+    expect((error as WebhookRequestError).status).toBe(400);
+    expect((error as WebhookRequestError).cause).toBeInstanceOf(DecodeError);
+  });
+
+  it("decodes an event body directly", () => {
+    expect(decodeEvent("attempt", new TextEncoder().encode(attemptBody)).kind).toBe(
+      notificationKind.attempt,
+    );
   });
 });

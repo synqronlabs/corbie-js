@@ -1,11 +1,16 @@
 /**
  * Client notification events over NATS JetStream.
  *
- * The notification stream is Corbie's only push channel for mail events. When
+ * The notification stream is Corbie's pull channel for mail events. When
  * notifications are enabled for a listener, Corbie publishes every accepted
  * message, every delivery attempt, and sampled routing-script faults to that
  * listener's durable JetStream consumer. This entry point consumes those events
- * with the listener's ordinary API key:
+ * with the listener's ordinary listener credential.
+ *
+ * The same events can also be delivered over signed HTTP webhooks by creating a
+ * listener webhook subscription; verify and decode those deliveries with
+ * `@corbie-js/mail/webhook`. {@link decodeEvent} also decodes an event from its
+ * kind and raw JSON body when the notification subject is unavailable:
  *
  * ```ts
  * import { NotificationClient } from "@corbie-js/mail/notify";
@@ -64,6 +69,7 @@ export type {
   Verdicts,
 } from "./accepted.js";
 export { NotificationClient } from "./client.js";
+export { decodeEvent } from "./decode.js";
 export { DecodeError, NotificationError } from "./errors.js";
 export { attemptChannel, notificationKind, statusOutcome } from "./event.js";
 export type {
